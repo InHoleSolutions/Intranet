@@ -492,6 +492,78 @@
         </div>
       </section>
 
+      <!-- PIPELINE -->
+      <section id="seccionPipeline" class="bg-panel border border-border rounded-2xl p-6 shadow-sm">
+        <h2 class="text-lg font-semibold text-gray-900 mb-1">Pipeline de Oportunidades</h2>
+        <p class="text-sm text-gray-500 mb-4">Cotizaciones, programas de perforación/intervención y contratos que se suman por encima de la línea base. Captura solo lo <b>incremental</b>: no registres aquí lo que ya compra el cliente de forma recurrente. El nombre del cliente debe coincidir con el de la tabla de clientes.</p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div><label class="text-xs font-medium text-gray-600">Cliente</label>
+            <input id="pipe_cliente" list="pipe_clientes_lista" class="block mt-1 w-full bg-white border border-border rounded-lg px-3 py-2 text-sm">
+            <datalist id="pipe_clientes_lista"></datalist></div>
+          <div><label class="text-xs font-medium text-gray-600">Línea</label>
+            <select id="pipe_linea" class="block mt-1 w-full bg-white border border-border rounded-lg px-3 py-2 text-sm"></select></div>
+          <div><label class="text-xs font-medium text-gray-600">Tipo</label>
+            <select id="pipe_tipo" class="block mt-1 w-full bg-white border border-border rounded-lg px-3 py-2 text-sm">
+              <option>Cotización</option><option>Programa</option><option>Contrato</option></select></div>
+          <div><label class="text-xs font-medium text-gray-600">Descripción</label>
+            <input id="pipe_desc" class="block mt-1 w-full bg-white border border-border rounded-lg px-3 py-2 text-sm"></div>
+          <div><label class="text-xs font-medium text-gray-600">Monto USD</label>
+            <input id="pipe_monto" type="number" min="0" step="0.01" class="block mt-1 w-full bg-white border border-border rounded-lg px-3 py-2 text-sm"></div>
+          <div><label class="text-xs font-medium text-gray-600">Probabilidad</label>
+            <select id="pipe_prob" class="block mt-1 w-full bg-white border border-border rounded-lg px-3 py-2 text-sm">
+              <option value="0.25">25%</option><option value="0.5" selected>50%</option>
+              <option value="0.7">70%</option><option value="0.9">90%</option><option value="1">100% (firmado)</option></select></div>
+          <div><label class="text-xs font-medium text-gray-600">Trabajos (unidades)</label>
+            <input id="pipe_unidades" type="number" min="1" step="1" value="1" class="block mt-1 w-full bg-white border border-border rounded-lg px-3 py-2 text-sm"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-xs font-medium text-gray-600">Año</label>
+              <select id="pipe_anio" class="block mt-1 w-full bg-white border border-border rounded-lg px-3 py-2 text-sm"></select></div>
+            <div><label class="text-xs font-medium text-gray-600">Mes</label>
+              <select id="pipe_mes" class="block mt-1 w-full bg-white border border-border rounded-lg px-3 py-2 text-sm"></select></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 mt-3">
+          <button type="button" id="btnPipeGuardar" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">Agregar al pipeline</button>
+          <span id="pipe_status" class="text-sm"></span>
+        </div>
+        <div class="overflow-x-auto max-h-80 overflow-y-auto border border-border rounded-xl mt-4">
+          <table class="w-full text-sm">
+            <thead class="sticky top-0 bg-gray-50">
+              <tr class="text-left text-gray-500 border-b border-border">
+                <th class="py-2 px-3 font-medium">Período</th>
+                <th class="py-2 px-3 font-medium">Cliente · Línea</th>
+                <th class="py-2 px-3 font-medium">Descripción</th>
+                <th class="py-2 px-3 font-medium text-right">Monto</th>
+                <th class="py-2 px-3 font-medium text-right">Prob.</th>
+                <th class="py-2 px-3 font-medium">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="pipeBody" class="divide-y divide-border"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TRABAJOS EXTRAORDINARIOS -->
+      <section id="seccionExtraordinarios" class="bg-panel border border-border rounded-2xl p-6 shadow-sm">
+        <h2 class="text-lg font-semibold text-gray-900 mb-1">Trabajos Extraordinarios</h2>
+        <p class="text-sm text-gray-500 mb-4">Marca los trabajos únicos (no recurrentes) de los últimos 12 meses. El pronóstico los excluye para que no se repitan. Se muestran los 40 de mayor monto y los ya marcados.</p>
+        <div class="overflow-x-auto max-h-96 overflow-y-auto border border-border rounded-xl">
+          <table class="w-full text-sm">
+            <thead class="sticky top-0 bg-gray-50">
+              <tr class="text-left text-gray-500 border-b border-border">
+                <th class="py-2 px-3 font-medium">Extra.</th>
+                <th class="py-2 px-3 font-medium">Período</th>
+                <th class="py-2 px-3 font-medium">Cliente · Línea</th>
+                <th class="py-2 px-3 font-medium">Servicio</th>
+                <th class="py-2 px-3 font-medium text-right">Venta real</th>
+              </tr>
+            </thead>
+            <tbody id="extraBody" class="divide-y divide-border"></tbody>
+          </table>
+        </div>
+        <p id="extraStatus" class="text-sm text-gray-500 mt-2"></p>
+      </section>
+
       <!-- HISTORIAL DE CAMBIOS (auditoría, colapsable) -->
       <section class="bg-panel border border-border rounded-2xl p-6 shadow-sm">
         <button id="btnToggleAuditoria" type="button" class="w-full flex items-center justify-between text-left">
@@ -1221,7 +1293,8 @@
         .select('cliente, linea_producto, servicio, pozo_relacion_venta, confianza, monto_real_usd')
         .eq('anio', calc.anioBase)
         .eq('mes', mes)
-        .gt('monto_real_usd', 0);
+        .gt('monto_real_usd', 0)
+        .eq('extraordinario', false);
 
       if (errBase) {
         console.error(errBase);
@@ -3339,6 +3412,144 @@
           <td class="py-2.5 pr-4 text-gray-500">${new Date(a.created_at).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</td>
         </tr>`).join('');
     }
+
+    // ─────────────────────────────────────────────
+    // Pipeline
+    // ─────────────────────────────────────────────
+    const LINEAS_PIPE = ['Cementing', 'CHC', 'Gas Lift', 'Safety System', 'Sand Control', 'Servicios de Taller'];
+
+    async function iniciarPipeline() {
+      const h = new Date();
+      document.getElementById('pipe_linea').innerHTML = LINEAS_PIPE.map(l => `<option>${l}</option>`).join('');
+      document.getElementById('pipe_anio').innerHTML =
+        [h.getFullYear(), h.getFullYear() + 1].map(a => `<option value="${a}">${a}</option>`).join('');
+      document.getElementById('pipe_mes').innerHTML =
+        nombreMes.slice(1).map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+      document.getElementById('pipe_mes').value = h.getMonth() + 1;
+
+      const { data } = await supabaseClient.from('clientes').select('nombre').order('nombre');
+      document.getElementById('pipe_clientes_lista').innerHTML =
+        (data || []).map(c => `<option value="${escapeHtml(c.nombre)}">`).join('');
+      cargarPipeline();
+    }
+
+    async function cargarPipeline() {
+      const { data, error } = await supabaseClient.from('forecast_pipeline')
+        .select('*').eq('estatus', 'Abierta').order('anio').order('mes');
+      const body = document.getElementById('pipeBody');
+      if (error) { console.error(error); mostrarToast('No se pudo leer el pipeline.'); return; }
+      body.innerHTML = (data || []).map(p => `
+        <tr>
+          <td class="py-2 px-3">${nombreMes[p.mes]} ${p.anio}</td>
+          <td class="py-2 px-3">${escapeHtml(p.cliente)} · ${escapeHtml(p.linea_producto)}</td>
+          <td class="py-2 px-3">${escapeHtml(p.tipo)}: ${escapeHtml(p.descripcion)}</td>
+          <td class="py-2 px-3 text-right">$${Math.round(Number(p.monto_usd)).toLocaleString('en-US')}</td>
+          <td class="py-2 px-3 text-right">${Math.round(Number(p.probabilidad) * 100)}%</td>
+          <td class="py-2 px-3 whitespace-nowrap">
+            <button type="button" data-acc="Ganada" data-id="${p.id}" class="text-green-700 hover:underline mr-2">Ganada</button>
+            <button type="button" data-acc="Perdida" data-id="${p.id}" class="text-amber-700 hover:underline mr-2">Perdida</button>
+            <button type="button" data-acc="borrar" data-id="${p.id}" class="text-red-600 hover:underline">Borrar</button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="6" class="py-3 px-3 text-gray-400">Sin oportunidades abiertas.</td></tr>';
+    }
+
+    document.getElementById('btnPipeGuardar').addEventListener('click', async () => {
+      const st = document.getElementById('pipe_status');
+      const fila = {
+        cliente: document.getElementById('pipe_cliente').value.trim(),
+        linea_producto: document.getElementById('pipe_linea').value,
+        tipo: document.getElementById('pipe_tipo').value,
+        descripcion: document.getElementById('pipe_desc').value.trim(),
+        monto_usd: Number(document.getElementById('pipe_monto').value),
+        probabilidad: Number(document.getElementById('pipe_prob').value),
+        unidades: Math.max(1, parseInt(document.getElementById('pipe_unidades').value, 10) || 1),
+        anio: Number(document.getElementById('pipe_anio').value),
+        mes: Number(document.getElementById('pipe_mes').value)
+      };
+      if (!fila.cliente || !fila.descripcion || !(fila.monto_usd >= 0) || document.getElementById('pipe_monto').value === '') {
+        st.textContent = 'Completa cliente, descripción y monto.';
+        st.className = 'text-sm text-amber-600';
+        return;
+      }
+      const { error } = await supabaseClient.from('forecast_pipeline').insert(fila);
+      if (error) {
+        console.error(error);
+        st.textContent = 'No se pudo guardar.';
+        st.className = 'text-sm text-red-600';
+        return;
+      }
+      st.textContent = 'Agregado.';
+      st.className = 'text-sm text-green-600';
+      document.getElementById('pipe_desc').value = '';
+      document.getElementById('pipe_monto').value = '';
+      cargarPipeline();
+    });
+
+    document.getElementById('pipeBody').addEventListener('click', async (e) => {
+      const b = e.target.closest('button[data-acc]');
+      if (!b) return;
+      const id = Number(b.dataset.id);
+      const q = supabaseClient.from('forecast_pipeline');
+      const { error } = b.dataset.acc === 'borrar'
+        ? await q.delete().eq('id', id)
+        : await q.update({ estatus: b.dataset.acc }).eq('id', id);
+      if (error) { console.error(error); mostrarToast('No se pudo actualizar.'); return; }
+      cargarPipeline();
+    });
+
+    document.addEventListener('supabaseListo', iniciarPipeline);
+
+    // ─────────────────────────────────────────────
+    // Trabajos extraordinarios
+    // ─────────────────────────────────────────────
+    async function cargarExtraordinarios() {
+      const body = document.getElementById('extraBody');
+      if (!body) return;
+      const hoy = new Date();
+      const hoyIdx = hoy.getFullYear() * 12 + hoy.getMonth();
+
+      const filas = await traerTodo(() =>
+        supabaseClient.from('forecast_registros')
+          .select('id, anio, mes, cliente, linea_producto, servicio, monto_real_usd, extraordinario')
+          .gte('anio', hoy.getFullYear() - 1)
+          .gt('monto_real_usd', 0)
+          .order('id')
+      );
+      if (!filas) { mostrarToast('No se pudieron leer los registros.'); return; }
+
+      const recientes = filas
+        .filter(r => r.anio * 12 + (r.mes - 1) >= hoyIdx - 12)
+        .sort((a, b) => Number(b.monto_real_usd) - Number(a.monto_real_usd));
+      const top = recientes.slice(0, 40);
+      const marcados = recientes.filter(r => r.extraordinario && !top.includes(r));
+      const lista = top.concat(marcados);
+
+      body.innerHTML = lista.map(r => `
+        <tr>
+          <td class="py-2 px-3"><input type="checkbox" data-id="${r.id}" ${r.extraordinario ? 'checked' : ''}></td>
+          <td class="py-2 px-3">${abrevMes[r.mes] || r.mes} ${r.anio}</td>
+          <td class="py-2 px-3">${escapeHtml(r.cliente)} · ${escapeHtml(r.linea_producto)}</td>
+          <td class="py-2 px-3">${escapeHtml(r.servicio || '')}</td>
+          <td class="py-2 px-3 text-right">$${Math.round(Number(r.monto_real_usd)).toLocaleString('en-US')}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="py-3 px-3 text-gray-400">Sin registros recientes.</td></tr>';
+    }
+
+    document.getElementById('extraBody').addEventListener('change', async (e) => {
+      const chk = e.target.closest('input[type="checkbox"][data-id]');
+      if (!chk) return;
+      const { error } = await supabaseClient.from('forecast_registros')
+        .update({ extraordinario: chk.checked }).eq('id', Number(chk.dataset.id));
+      const st = document.getElementById('extraStatus');
+      if (error) {
+        console.error(error);
+        chk.checked = !chk.checked;
+        mostrarToast('No se pudo guardar la marca.');
+        return;
+      }
+      st.textContent = chk.checked ? 'Marcado como extraordinario.' : 'Marca quitada.';
+    });
+
+    document.addEventListener('supabaseListo', cargarExtraordinarios);
 
   </script>
 

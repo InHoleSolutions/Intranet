@@ -305,8 +305,16 @@
         </div>
 
         <div class="print-card bg-panel border border-border rounded-2xl p-5 shadow-sm">
-          <h2 class="text-sm font-semibold text-gray-800">Servicios por Línea de Producto</h2>
-          <p class="text-xs text-gray-500 mb-3">Distribución % de servicios registrados</p>
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 id="tituloDonaLinea" class="text-sm font-semibold text-gray-800">Servicios por Línea de Producto</h2>
+              <p id="subtituloDonaLinea" class="text-xs text-gray-500">Distribución % de servicios registrados</p>
+            </div>
+            <div id="tabsDonaLinea" class="inline-flex border border-border rounded-lg overflow-hidden text-xs font-medium shrink-0">
+              <button type="button" data-modo="servicios" class="px-3 py-1.5">Servicios</button>
+              <button type="button" data-modo="usd" class="px-3 py-1.5 border-l border-border">USD</button>
+            </div>
+          </div>
           <div class="h-72">
             <canvas id="chartLineaProducto"></canvas>
           </div>
@@ -394,6 +402,41 @@
               <tbody id="tablaServiciosLineaBody" class="divide-y divide-border"></tbody>
             </table>
           </div>
+        </div>
+
+        <div id="seccionPronostico" class="print-card xl:col-span-3 bg-panel border border-border rounded-2xl p-5 shadow-sm">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-gray-800">Pronóstico estadístico + Pipeline (próximos 6 meses)</h2>
+              <p class="text-xs text-gray-500">Línea base = promedio de los últimos 12 meses cerrados, sin trabajos extraordinarios, más el pipeline ponderado por probabilidad. No cambia con los filtros de arriba.</p>
+            </div>
+            <div id="tabsPronostico" class="inline-flex border border-border rounded-lg overflow-hidden text-xs font-medium">
+              <button type="button" data-vista="linea" class="px-3 py-1.5">Por línea</button>
+              <button type="button" data-vista="cliente" class="px-3 py-1.5 border-l border-border">Por cliente</button>
+            </div>
+          </div>
+          <div id="pronAviso" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl px-3 py-2 mb-3"></div>
+          <div id="pronKpis" class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-4"></div>
+          <div class="h-64 mb-4"><canvas id="chartPronostico"></canvas></div>
+          <div class="overflow-x-auto max-h-[420px] overflow-y-auto border border-border rounded-xl">
+            <table class="w-full text-sm">
+              <thead class="sticky top-0 bg-gray-50">
+                <tr class="text-left text-gray-500 border-b border-border">
+                  <th id="pronColNombre" class="py-2 px-3 font-medium">Línea</th>
+                  <th class="py-2 px-3 font-medium text-right">Base / mes</th>
+                  <th class="py-2 px-3 font-medium text-right">Pipeline pond.</th>
+                  <th class="py-2 px-3 font-medium text-right">Conservador</th>
+                  <th class="py-2 px-3 font-medium text-right">Base</th>
+                  <th class="py-2 px-3 font-medium text-right">Optimista</th>
+                  <th class="py-2 px-3 font-medium text-right">WAPE</th>
+                  <th class="py-2 px-3 font-medium text-right">Sesgo</th>
+                  <th class="py-2 px-3 font-medium text-right">Trabajos (6m)</th>
+                </tr>
+              </thead>
+              <tbody id="pronBody" class="divide-y divide-border"></tbody>
+            </table>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">WAPE = Σ|real / pronóstico| ÷ Σreal, probado mes a mes en los últimos 12 meses cerrados (menor es mejor). Sesgo = (Σpronóstico / Σreal) ÷ Σreal: positivo sobrestima, negativo subestima. Montos de escenarios y pipeline son la suma de 6 meses; en las filas por línea/cliente la banda propia de cada una no suma exacto al total.</p>
         </div>
 
       </section>
@@ -1177,22 +1220,44 @@
     // ─────────────────────────────────────────────
     // Gráfico 2: Dona — Ventas por línea de producto
     // ─────────────────────────────────────────────
-    function dibujarChartLineaProducto(filtrados) {
-      // Ahora cuenta cuántos servicios (registros) hay por Línea de Producto,
-      // no montos en dinero — muestra qué % de los servicios registrados es de cada línea.
-      const porLinea = {};
-      filtrados.forEach(r => {
-        porLinea[r.linea_producto] = (porLinea[r.linea_producto] || 0) + 1;
-      });
+    let modoDonaLinea = 'servicios'; // 'servicios' | 'usd'
+    let filtradosDonaLinea = [];
+    const PALETA_LINEA = {
+      'Cementing': '#2563eb', 'CHC': '#0891b2', 'Gas Lift': '#22c55e',
+      'Safety System': '#f59e0b', 'Sand Control': '#a855f7', 'Servicios de Taller': '#64748b'
+    };
 
-      const paleta = ['#2563eb','#0891b2','#22c55e','#f59e0b','#a855f7','#64748b'];
-      const labels = Object.keys(porLinea);
-      const montos = Object.values(porLinea);
+    function dibujarChartLineaProducto(filtrados) {
+      filtradosDonaLinea = filtrados;
+      const usd = modoDonaLinea === 'usd';
+
+      // Servicios = 1 por registro. USD = monto proyectado (monto_forecast).
+      // Si prefieres dólares reales, cambia monto_forecast por monto_real_usd.
+      const acum = {};
+      filtrados.forEach(r => {
+        const v = usd ? (Number(r.monto_forecast) || 0) : 1;
+        acum[r.linea_producto] = (acum[r.linea_producto] || 0) + v;
+      });
+      const labels = Object.keys(acum).filter(l => acum[l] > 0);
+      const valores = labels.map(l => acum[l]);
+      const colores = labels.map(l => PALETA_LINEA[l] || '#94a3b8');
+
+      document.getElementById('tituloDonaLinea').textContent =
+        usd ? 'Forecast por Línea de Producto' : 'Servicios por Línea de Producto';
+      document.getElementById('subtituloDonaLinea').textContent =
+        usd ? 'Distribución % del monto proyectado (USD)' : 'Distribución % de servicios registrados';
+      document.querySelectorAll('#tabsDonaLinea button').forEach(b => {
+        const activo = b.dataset.modo === modoDonaLinea;
+        b.classList.toggle('bg-accent', activo);
+        b.classList.toggle('text-white', activo);
+        b.classList.toggle('bg-white', !activo);
+        b.classList.toggle('text-gray-600', !activo);
+      });
 
       if (charts.lineaProducto) charts.lineaProducto.destroy();
       charts.lineaProducto = new Chart(document.getElementById('chartLineaProducto'), {
         type: 'doughnut',
-        data: { labels, datasets: [{ data: montos, backgroundColor: paleta, borderColor: '#ffffff', borderWidth: 2 }] },
+        data: { labels, datasets: [{ data: valores, backgroundColor: colores, borderColor: '#ffffff', borderWidth: 2 }] },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -1204,8 +1269,8 @@
                 label: (ctx) => {
                   const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
                   const pct = total ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
-                  const servicios = ctx.parsed === 1 ? 'servicio' : 'servicios';
-                  return `${ctx.label}: ${ctx.parsed} ${servicios} (${pct}%)`;
+                  if (usd) return `${ctx.label}: ${fmtUSD(ctx.parsed)} (${pct}%)`;
+                  return `${ctx.label}: ${ctx.parsed} ${ctx.parsed === 1 ? 'servicio' : 'servicios'} (${pct}%)`;
                 }
               }
             }
@@ -1213,6 +1278,13 @@
         }
       });
     }
+
+    document.querySelectorAll('#tabsDonaLinea button').forEach(b => {
+      b.addEventListener('click', () => {
+        modoDonaLinea = b.dataset.modo;
+        dibujarChartLineaProducto(filtradosDonaLinea);
+      });
+    });
 
     // ─────────────────────────────────────────────
     // Gráfico 3: Pareto de clientes (barras horizontales)
@@ -1408,6 +1480,195 @@
           }
         }
       });
+    }
+
+    // ---------------------------------------------
+    // Pronóstico estadístico + pipeline + escenarios + error (WAPE / sesgo)
+    // ---------------------------------------------
+    const PRON = {
+      VENTANA: 12,            // meses de historia para la línea base
+      HORIZONTE: 6,           // meses a pronosticar, empezando por el mes en curso
+      MIN_MESES: 3,           // historia mínima para calcular algo
+      PROB_CONSERVADOR: 0.9,  // conservador: solo pipeline con prob. >= 90% (x prob.)
+      PROB_OPTIMISTA: 0.5,    // optimista: pipeline con prob. >= 50% entrar al 100%
+      K_BANDA: 0.67,          // ancho de banda = percentil 25/75
+      DELTA_MAX: 0.35,        // la banda nunca pasa de +-35% de la base
+      CACHE_MIN: 5
+    };
+    let vistaPron = 'linea';
+    let datosPron = null;
+
+    const idxMes = (a, m) => a * 12 + (m - 1);
+    const idxHoy = () => { const h = new Date(); return idxMes(h.getFullYear(), h.getMonth() + 1); };
+    const etiquetaIdx = (i) => abrevMes[(i % 12) + 1] + ' ' + String(Math.floor(i / 12)).slice(2);
+
+    const pBase = (p) => Number(p.monto_usd) * Number(p.probabilidad);
+    const pCons = (p) => Number(p.probabilidad) >= PRON.PROB_CONSERVADOR ? pBase(p) : 0;
+    const pOpt = (p) => Number(p.probabilidad) >= PRON-PROB_OPTIMISTA ? Number(p.monto_usd) : pBase(p);
+
+    // Series mensuales (USD y # de trabajos) por entidad, SIN extraordinarios
+    function armarSeries(filas, campo) {
+      const mapa = new Map();
+      filas.forEach(r => {
+        if (r.extraordinario) return;
+        const clave = campo ? r[campo] : 'TOTAL';
+        if (!clave) return;
+        if (!mapa.has(clave)) mapa.set(clave, { usd: new Map(), n: new Map() });
+        const s = mapa.get(clave);
+        const i = idxMes(r.anio, r.mes);
+        s.usd.set(i, (s.usd.get(i) || 0) + Number(r.monto_real_usd));
+        s.n.set(i, (s.n.get(i) || 0) + 1);
+      });
+      return mapa;
+    }
+
+    // Promedio de los 12 meses anteriores a 'idx'. Los meses sin venta cuentan como 0.
+    function mediaVentana(serie, idx, primerIdx) {
+      const n = Math.min(PRON.VENTANA, idx - primerIdx);
+      if (n < PRON.MIN_MESES) return null;
+      let suma = 0;
+      for (let i = idx - n; i < idx; i++) suma += serie.get(i) || 0;
+      return suma / n;
+    }
+
+    // Banda de escenarios: coeficiente de variación mensual x K, con tope
+    function banda(serieUsd, idx, primerIdx) {
+      const n = Math.min(PRON.VENTANA, idx - primerIdx);
+      if (n < PRON.MIN_MESES) return PRON.DELTA_MAX;
+      const v = [];
+      for (let i = idx - n; i < idx; i++) v.push(serieUsd.get(i) || 0);
+      const mu = v.reduce((a, b) => a + b, 0) / n;
+      if (mu <= 0) return 0;
+      const sd = Math. sqrt(v.reduce((s, x) => s + (x - mu) ** 2, 0) / (n - 1));
+      return Math.min(PRON.DELTA_MAX, PRON.K_BANDA * sd / mu);
+    }
+
+    // Backtest: para cada uno de los últimos 12 meses cerrados, pronostica con lo que se  sabía entonces
+    function backtest(serieUsd, hoy, primerIdx) {
+      let A = 0, F = 0, E = 0;
+      for (let i = hoy - PRON.VENTANA; i < hoy; i++) {
+        const f = mediaVentana(serieUsd, i, primerIdx);
+        if ( f == null) continue;
+        const a = serieUsd.get(i) || 0;
+        A += a; F += f; E += Math.abs(a - f);
+      }
+      return A > 0 ? { wape: E / A, sesgo: (F - A) / A } : { wape: null, sesgo: null };
+    }
+
+    function armarEntidad(nombre, s, itemsPipe, hoy, primerIdx, meses) {
+      const base = mediaVentana(s.usd, hoy, primerIdx) ?? 0;
+      const trabajoMes = mediaVentana(s.n, hoy, primerIdx) ?? 0;
+      const delta = banda(s.usd, hoy, primerIdx);
+      const bt = backtest(s.usd, hoy, primerIdx);
+      let pipe6m = 0, uPipe = 0;
+      const porMes = meses.map(i => {
+        const del = itemsPipe.filter(p => idxMes(p.anio, p.mes) === 1);
+        const sum = (fn) => del.reduce((t, p) => t + fn(p), 0);
+        pipe6m += sum(pBase);
+        uPipe += sum(p => (Number(p.unidades) || 1) * Number(p.probabilidad));
+        return {
+          cons: base * (1 - delta) + sum(pCons),
+          base: base + sum(pBase),
+          opt: base * (1 + delta) + sum(pOpt)
+        };
+      });
+      const tot = (k) => porMes.reduce((t, m) => t + m[k], 0);
+      return {
+        nombre, base, pipe6m, porMes,
+        trabajo6m: trabajoMes * PRON.HORIZONTE + uPipe,
+        cons6m: tot('cons'), base6m: tot('base'), opt6m: tot('opt'),
+        wape: bt.wape, sesgo: bt.sesgo
+      };
+    }
+
+    function calcularPronostico(filas, pipeline) {
+      const hoy = idxHoy();
+      const primerIdx = filas.length ? Math.min(...filas.map(r => idxMes(r.anio, r.mes))) : hoy;
+      const meses = Array.from({ length: PRON.HORIZONTE }, (_, k) => hoy + k);
+      const pipeVigente = pipeline.filter(p => idxMes(p.anio, p.mes) >= hoy);
+      const vacio = () => ({ usd: new Map(), n: new Map() });
+
+      const construir = (campo) => {
+        const series = armarSeries(filas, campo);
+        const nombres= new Set([...series.keys(), ...pipeVigente.filter(p => p[campo])]);
+        return [...nombres]
+          .map(n => armarEntidad(n, series.get(n) || vacio(), pipeVigente.filter(p => p[campo] === n), hoy, primerIdx, meses))
+          .filter(e => e.base6m > 0 || e.pipe6m > 0)
+          .sort((a, b) => b.base6m - a.base6m);
+      };
+
+      return {
+        t: Date.now(),
+        meses,
+        total: armarEntidad('Total empresa', armarSeries(filas, null).get('TOTAL') || vacio(), pipeVigente, hoy, primerIdx, meses),
+        linea_producto: construir('linea_producto'),
+        cliente: construir('cliente'),
+        extraord: filas.filter(r => r.extraordinario).length,
+        pipeN: pipeVigente.length,
+        vencidas: pipeline.length - pipeVigente.length
+      };
+    }
+
+    async function cargarPronostico() {
+      const vigente = datosPron && (Date.now() - datosPron.t) < PRON.CACHE_MIN * 60 * 1000;
+      if (!vigente) {
+        const filas = await traerTodo(() => 
+          supabaseClient.from('forecast_registros')
+            .select('id, cliente, linea_producto, anio, mes, monto_real_usd, extraordinario')
+            .gt('monto_real_usd', 0).order('id')
+        ) || [];
+        const { data: pipe, error } = await supabaseClient.from('forecast_pipeline').select('*').eq('estatus', 'Abierta');
+        if (error) console.error('Pipeline:', error);
+        datosPron = calcularPronostico(filas, pipe || []);
+      }
+      pintarPronostico();
+    }
+
+    const colorWape = (w) => w == null ? 'text-gray-400' : w < 0.2 ? 'text-green-600' : w < 0.35 ? 'text-amber-600' : 'text-red-600';
+    const fmtW = (w) => w == null ? '_' : fmtPct(w * 100);
+    const fmtS = (s) => s == null ? '_' : (s > 0 ? '+' : '') + fmtPct(s * 100);
+
+    function pintarPronostico() {
+      const d = datosPron;
+      if (!d) return;
+      const t = d.total;
+
+      // Avisos
+      const avisos = [];
+      if (d.extraord) avisos.push(`${d.extraord} registro(s) marcados como extraordinarios están excluidos de la base.`);
+      if (!d.pipeN) avisos.push('No hay pipeline abierto: el pronóstico es solo línea base.');
+      if (d.vencidas) avisos.push(`${d.vencidas} oportunidad(es) abiertas tienen fecha vencida y no se cuentan: ciérralas como Ganada/Perdida en Captura de Datos.`);
+      const caja = document.getElementById('pronAviso');
+      caja.classList.toggle('hidden', !avisos.length);
+      caja.innerHTML = avisos.map(escapeHtml).join('<br>');
+
+      // KPIs
+      const kpi = (titulo, valor, sub, color = 'text-gray-900') =>
+        `<div class="border border-border rounded-xl p-3"><p class="text-xs text-gray-500">${titulo}</p><p class="text-lg font-semibold ${color}">${valor}</p><p class="text-xs text-gray-400">${sub}</p></div>`;
+      document.getElementById('pronKpis').innerHTML =
+        kpi('Conservador (6m)', fmtUSD(t.cons6m), 'base - banda + frimado') +
+        kpi('Base (6m)', fmtUSD(t.base6m), 'linea base + pipeline pond.', 'text-accent') +
+        kpi('Optimista (6m)', fmtUSD(t.opt6m), 'base + banda + pipeline >=50%') +
+        kpi('Pipeline pond. (6m)', fmtUSD(t.pipe6m), `${d.pipeN} oportunidades`) +
+        kpi('WAPE total', fmtW(t.wape), 'error últimos 12 meses', colorWape(t.wape)) +
+        kpi('Sesgo total', fmtS(t.sesgo), '+ sobrestima . - subestima');
+
+      // Gráfica de escenarios
+      if (charts.pronostico) charts.pronostico.destroy();
+      charts.pronostico = new chart(document.getElementById('chartPronostico'), {
+        type: 'line',
+        data: {
+          labels: d.meses.map(etiquetaIdx),
+          datasets: [
+            { label: 'Conservador', data: t.porMes.map(m => m.cons), borderColor: '#f59e0b', backgroundColor: '#f59e0b18', tension: 0.3, pointRadius: 3, fill: false },
+            { label: 'Base', data: t.porMes.map(m => m.base), borderColor: '#2563eb', backgroundColor: '#25633eb14', tension: 0.3, pointRadius: 3, fill: '-1' },
+            { label: 'Optimista', data: t.porMes.map(m => m.opt), borderColor: '#22c55e', backgroundColor: '#22c55e14', tension: 0.3, pointRadius: 3, fill: '-1' }
+          ]
+        },
+        options: {
+          
+        }
+      })
     }
 
     // ─────────────────────────────────────────────
