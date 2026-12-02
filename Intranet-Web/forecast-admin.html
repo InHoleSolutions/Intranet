@@ -3527,7 +3527,7 @@
       body.innerHTML = lista.map(r => `
         <tr>
           <td class="py-2 px-3"><input type="checkbox" data-id="${r.id}" ${r.extraordinario ? 'checked' : ''}></td>
-          <td class="py-2 px-3">${abrevMes[r.mes] || r.mes} ${r.anio}</td>
+          <td class="py-2 px-3">${nombreMes[r.mes] || r.mes} ${r.anio}</td>
           <td class="py-2 px-3">${escapeHtml(r.cliente)} · ${escapeHtml(r.linea_producto)}</td>
           <td class="py-2 px-3">${escapeHtml(r.servicio || '')}</td>
           <td class="py-2 px-3 text-right">$${Math.round(Number(r.monto_real_usd)).toLocaleString('en-US')}</td>

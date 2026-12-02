@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PreDix | Forecast Comercial</title>
+  <link rel="icon" href="data:,">
 
   <!-- Tailwind CSS vía CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -90,7 +91,7 @@
           <h1 class="text-2xl md:text-3xl font-bold text-gray-900">PreDix · Forecast Comercial</h1>
           <p class="text-sm text-gray-400 mt-1">Dashboard ejecutivo de proyección y resultados</p>
           <div id="encabezadoReporte">
-            <img src="Intranet-Web/assets/Imagenes/Logo.svg" alt="Logo de la empresa">
+            <img src="assets/imagenes/Logo.svg" alt="Logo de la empresa">
             <div class="textos">
               <h1>PreDix · Reporte de Forecast Comercial</h1>
               <p id="encabezadoReporteTexto"></p>
@@ -276,7 +277,7 @@
           <div class="flex items-center justify-between mb-1">
             <div>
               <h2 id="tituloGraficoForecast" class="text-sm font-semibold text-gray-800">Forecast vs Resultado Real</h2>
-              <p id="subtituloGraficoForecast" class="text-xs text-gray-500">Tendencia mensual — Azul: Forecast · Verde: Real</p>
+              <p id="subtituloGraficoForecast" class="text-xs text-gray-500">Tendencia mensual — Azul: Forecast · Morado punteado: estadístico (12m previos) · Verde: Real</p>
               <p id="avisoRealTotalEmpresa" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1 mt-1">
                 <i class="fas fa-info-circle mr-1"></i>
                 La línea "Real" es el total de la empresa y no cambia con los filtros de Cliente o Línea. El Forecast sí está filtrado.
@@ -436,7 +437,7 @@
               <tbody id="pronBody" class="divide-y divide-border"></tbody>
             </table>
           </div>
-          <p class="text-xs text-gray-400 mt-2">WAPE = Σ|real / pronóstico| ÷ Σreal, probado mes a mes en los últimos 12 meses cerrados (menor es mejor). Sesgo = (Σpronóstico / Σreal) ÷ Σreal: positivo sobrestima, negativo subestima. Montos de escenarios y pipeline son la suma de 6 meses; en las filas por línea/cliente la banda propia de cada una no suma exacto al total.</p>
+          <p class="text-xs text-gray-400 mt-2">WAPE = Σ|real − pronóstico| ÷ Σreal, probado mes a mes en los últimos 12 meses cerrados (menor es mejor). Sesgo = (Σpronóstico − Σreal) ÷ Σreal: positivo sobrestima, negativo subestima. Montos de escenarios y pipeline son la suma de 6 meses; en las filas por línea/cliente la banda propia de cada una no suma exacto al total.</p>
         </div>
 
       </section>
@@ -864,6 +865,12 @@
 
       await pintarKPIs(filtrados, registrosAnterior, anio, registrosAnio, ventaRealMensual, ventaRealMensualAnterior, clientes);
       dibujarChartForecastReal(filtrados, ventaRealMensual);
+      if (!historiaPron) {
+        // Primera carga: baja la historia y redibuja la gráfica con la línea estadística
+        obtenerHistoriaPron()
+          .then(() => { if (ultimoFR) dibujarChartForecastReal(...ultimoFR); })
+          .catch(err => console.error('Historial:', err));
+      }
       dibujarChartForecastProbabilidad(filtrados);
       dibujarChartLineaProducto(filtrados);
       dibujarChartPareto(filtrados, clientes, anio);
@@ -873,6 +880,7 @@
       dibujarChartComposicion(filtrados);
       pintarCumplimiento(filtrados);
       pintarTablaServiciosPorLinea(filtrados);
+      cargarPronostico().catch(err => console.error('Pronóstico:', err));
     }
 
     // ─────────────────────────────────────────────
@@ -1108,6 +1116,26 @@
         document.getElementById('filtroLinea').value !== 'todos';
       document.getElementById('avisoRealTotalEmpresa').classList.toggle('hidden', !hayFiltroCLGrafico);
 
+      ultimoFR = [filtrados, ventaRealMensual];
+
+      // Forecast estadístico: promedio de los 12 meses previos (sin extraordinarios),
+      // respetando Cliente/Línea. Solo desde que hay 12 meses de historia.
+      const estadistico = Array(12).fill(null);
+      if (historiaPron && historiaPron.filas.length) {
+        const fCli = document.getElementById('filtroCliente').value;
+        const fLin = document.getElementById('filtroLinea').value;
+        const filasF = historiaPron.filas.filter(r =>
+          (fCli === 'todos' || r.cliente === fCli) && (fLin === 'todos' || r.linea_producto === fLin));
+        const serie = armarSeries(filasF, null).get('TOTAL');
+        const hoyIdx = idxHoy();
+        for (let m = 1; m <= 12; m++) {
+          const idx = idxMes(anioSel, m);
+          if (idx - historiaPron.primerIdx < PRON.VENTANA) continue; // sin 12 meses de historia
+          const ef = Math.min(idx, hoyIdx); // meses futuros: base plana
+          estadistico[m - 1] = serie ? mediaVentana(serie.usd, ef, historiaPron.primerIdx) : null;
+        }
+      }
+
       if (charts.forecastReal) charts.forecastReal.destroy();
       charts.forecastReal = new Chart(document.getElementById('chartForecastReal'), {
         type: 'line',
@@ -1115,6 +1143,7 @@
           labels: abrevMes.slice(1),
           datasets: [
             { label: 'Forecast', data: forecastPorMes, borderColor: '#2563eb', backgroundColor: '#2563eb20', tension: 0.35, fill: false, pointRadius: 3 },
+            { label: 'Forecast estadístico (12m previos)', data: estadistico, borderColor: '#8b5cf6', backgroundColor: '#8b5cf620', borderDash: [6, 4], tension: 0.35, fill: false, pointRadius: 2, spanGaps: true },
             { label: hayFiltroCLGrafico ? 'Real (total empresa)' : 'Real', data: realPorMes, borderColor: '#22c55e', backgroundColor: '#22c55e20', tension: 0.35, fill: false, pointRadius: 3, spanGaps: false, borderDash: hayFiltroCLGrafico ? [6, 4] : [] }
           ]
         },
@@ -1187,7 +1216,7 @@
       {
         wrapper: 'wrapChartForecastReal',
         titulo: 'Forecast vs Resultado Real',
-        subtitulo: 'Tendencia mensual — Azul: Forecast · Verde: Real'
+        subtitulo: 'Tendencia mensual — Azul: Forecast · Morado punteado: estadístico (12m previos) · Verde: Real'
       },
       {
         wrapper: 'wrapChartForecastProbabilidad',
@@ -1262,6 +1291,13 @@
           responsive: true,
           maintainAspectRatio: false,
           cutout: '65%',
+          onClick: (evt, elementos) => {
+            if (!elementos.length) return;
+            abrirPanelDona(labels[elementos[0].index]);
+          },
+          onHover: (evt, elementos) => {
+            evt.native.target.style.cursor = elementos.length ? 'pointer' : 'default';
+          },
           plugins: {
             legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
             tooltip: {
@@ -1285,6 +1321,199 @@
         dibujarChartLineaProducto(filtradosDonaLinea);
       });
     });
+
+    // ─────────────────────────────────────────────
+    // Panel de detalle al hacer clic en la dona
+    // ─────────────────────────────────────────────
+    let panelDona = { linea: null, orden: 'mes', texto: '' };
+    const numPD = (v) => Number(v) || 0;
+    const tieneRealPD = (r) => r.monto_real_usd != null && r.monto_real_usd !== '';
+
+    function abrirPanelDona(linea) {
+      panelDona = { linea, orden: 'mes', texto: '' };
+      pintarPanelDona();
+      document.getElementById('panelDonaFondo').classList.remove('hidden');
+      const p = document.getElementById('panelDona');
+      p.classList.remove('translate-x-full');
+      p.classList.add('translate-x-0');
+      p.setAttribute('aria-hidden', 'false');
+    }
+
+    function cerrarPanelDona() {
+      document.getElementById('panelDonaFondo').classList.add('hidden');
+      const p = document.getElementById('panelDona');
+      p.classList.add('translate-x-full');
+      p.classList.remove('translate-x-0');
+      p.setAttribute('aria-hidden', 'true');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-cerrar-panel-dona]')) cerrarPanelDona();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarPanelDona(); });
+
+    function filasPanelDona() {
+      const { linea, orden, texto } = panelDona;
+      const q = texto.trim().toLowerCase();
+      let filas = filtradosDonaLinea.filter(r => r.linea_producto === linea);
+      if (q) {
+        filas = filas.filter(r => [r.cliente, r.servicio, r.pozo_relacion_venta]
+          .some(v => String(v || '').toLowerCase().includes(q)));
+      }
+      const porCliente = (a, b) => String(a.cliente || '').localeCompare(String(b.cliente || ''), 'es');
+      const orden_ = {
+        mes: (a, b) => (a.anio - b.anio) || (a.mes - b.mes) || porCliente(a, b),
+        forecast: (a, b) => numPD(b.monto_forecast) - numPD(a.monto_forecast),
+        real: (a, b) => numPD(b.monto_real_usd) - numPD(a.monto_real_usd),
+        cliente: porCliente
+      };
+      return filas.sort(orden_[orden] || orden_.mes);
+    }
+
+    function pintarFilasPanelDona() {
+      const filas = filasPanelDona();
+      document.getElementById('panelDonaConteo').textContent = `${filas.length} registro(s)`;
+      const dinero = (v) => (v != null && v !== '') ? fmtUSD(Number(v)) : '—';
+      document.getElementById('panelDonaFilas').innerHTML = filas.map(r => `
+        <tr class="border-b border-border last:border-0">
+          <td class="py-2 pr-3 whitespace-nowrap">${abrevMes[r.mes] || r.mes} ${r.anio}</td>
+          <td class="py-2 pr-3">${escapeHtml(r.cliente) || ''}</td>
+          <td class="py-2 pr-3">${escapeHtml(r.servicio) || ''}${r.forecast_provisional ? ' <span class="text-[10px] bg-amber-100 text-amber-700 rounded px-1">Provisional</span>' : ''}</td>
+          <td class="py-2 pr-3 text-gray-500">${escapeHtml(r.pozo_relacion_venta) || '—'}</td>
+          <td class="py-2 pr-3">${escapeHtml(r.confianza) || '—'}</td>
+          <td class="py-2 pr-3 text-right whitespace-nowrap">${dinero(r.monto_forecast)}</td>
+          <td class="py-2 text-right whitespace-nowrap">${dinero(r.monto_real_usd)}</td>
+        </tr>`).join('') || '<tr><td colspan="7" class="py-4 text-center text-gray-400">Sin resultados.</td></tr>';
+    }
+
+    function pintarPanelDona() {
+      const { linea } = panelDona;
+      const todas = filtradosDonaLinea.filter(r => r.linea_producto === linea);
+      const anio = document.getElementById('filtroAnio').value;
+      const fCli = document.getElementById('filtroCliente').value;
+
+      document.getElementById('panelDonaPunto').style.background = PALETA_LINEA[linea] || '#94a3b8';
+      document.getElementById('panelDonaTitulo').textContent = linea;
+      document.getElementById('panelDonaSub').textContent =
+        `Año ${anio}` + (fCli && fCli !== 'todos' ? ` · Cliente: ${fCli}` : ' · Todos los clientes');
+
+      // KPIs
+      const fc = todas.reduce((s, r) => s + numPD(r.monto_forecast), 0);
+      const conReal = todas.filter(tieneRealPD);
+      const real = conReal.reduce((s, r) => s + numPD(r.monto_real_usd), 0);
+      const fcConReal = conReal.reduce((s, r) => s + numPD(r.monto_forecast), 0);
+      const cumpl = fcConReal > 0 ? real / fcConReal : null;
+      const nClientes = new Set(todas.map(r => r.cliente)).size;
+      const pctServ = filtradosDonaLinea.length ? (todas.length / filtradosDonaLinea.length) * 100 : 0;
+      const kpi = (t, v, s) => `<div class="border border-border rounded-xl p-3"><p class="text-xs text-gray-500">${t}</p><p class="text-lg font-semibold text-gray-900">${v}</p><p class="text-xs text-gray-400">${s}</p></div>`;
+
+      // Desgloses
+      const agrupar = (clave) => {
+        const m = new Map();
+        todas.forEach(r => {
+          const k = r[clave] || '—';
+          const o = m.get(k) || { n: 0, fc: 0, real: 0 };
+          o.n++; o.fc += numPD(r.monto_forecast); o.real += numPD(r.monto_real_usd);
+          m.set(k, o);
+        });
+        return [...m.entries()].sort((a, b) => b[1].fc - a[1].fc || b[1].n - a[1].n);
+      };
+      const tablaDesglose = (titulo, grupos) => {
+        const max = Math.max(1, ...grupos.map(([, o]) => o.fc));
+        const color = PALETA_LINEA[linea] || '#94a3b8';
+        return `
+          <div>
+            <h3 class="text-sm font-semibold text-gray-800 mb-2">${titulo}</h3>
+            <div class="border border-border rounded-xl overflow-hidden">
+              <table class="w-full text-xs">
+                <thead class="bg-gray-50 text-gray-500"><tr>
+                  <th class="text-left py-2 px-3 font-medium">Nombre</th>
+                  <th class="text-right py-2 px-3 font-medium">#</th>
+                  <th class="text-right py-2 px-3 font-medium">Forecast</th>
+                  <th class="text-right py-2 px-3 font-medium">Real</th></tr></thead>
+                <tbody>${grupos.map(([nombre, o]) => `
+                  <tr class="border-t border-border">
+                    <td class="py-2 px-3">
+                      <div>${escapeHtml(nombre) || ''}</div>
+                      <div class="h-1 mt-1 rounded bg-gray-100"><div class="h-1 rounded" style="width:${(o.fc / max) * 100}%;background:${color}"></div></div>
+                    </td>
+                    <td class="py-2 px-3 text-right">${o.n}</td>
+                    <td class="py-2 px-3 text-right whitespace-nowrap">${fmtUSD(o.fc)}</td>
+                    <td class="py-2 px-3 text-right whitespace-nowrap">${o.real > 0 ? fmtUSD(o.real) : '—'}</td>
+                  </tr>`).join('')}</tbody>
+              </table>
+            </div>
+          </div>`;
+      };
+
+      document.getElementById('panelDonaCuerpo').innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          ${kpi('Servicios', todas.length, fmtPct(pctServ) + ' del total')}
+          ${kpi('Forecast', fmtUSD(fc), 'monto proyectado')}
+          ${kpi('Real', fmtUSD(real), conReal.length + ' con venta real')}
+          ${kpi('Cumplimiento', cumpl == null ? '—' : fmtPct(cumpl * 100), 'solo registros con real')}
+        </div>
+        <p class="text-xs text-gray-500">${nClientes} cliente(s) en esta línea. El conteo de servicios coincide con el que muestra la gráfica.</p>
+        ${tablaDesglose('Por servicio', agrupar('servicio'))}
+        ${tablaDesglose('Por cliente', agrupar('cliente'))}
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-sm font-semibold text-gray-800">Detalle de registros <span id="panelDonaConteo" class="text-xs font-normal text-gray-400"></span></h3>
+            <button type="button" id="panelDonaCsv" class="text-xs px-3 py-1.5 border border-border rounded-lg text-gray-600 hover:bg-gray-50">Exportar CSV</button>
+          </div>
+          <div class="flex flex-wrap gap-2 mb-2">
+            <input id="panelDonaBuscar" type="text" placeholder="Buscar cliente, servicio o pozo…"
+                   class="flex-1 min-w-[160px] border border-border rounded-lg px-3 py-1.5 text-xs">
+            <select id="panelDonaOrden" class="border border-border rounded-lg px-2 py-1.5 text-xs bg-white">
+              <option value="mes">Ordenar: Mes</option>
+              <option value="forecast">Ordenar: Forecast</option>
+              <option value="real">Ordenar: Real</option>
+              <option value="cliente">Ordenar: Cliente</option>
+            </select>
+          </div>
+          <div class="border border-border rounded-xl overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-gray-50 text-gray-500"><tr>
+                <th class="text-left py-2 px-3 font-medium">Mes</th>
+                <th class="text-left py-2 pr-3 font-medium">Cliente</th>
+                <th class="text-left py-2 pr-3 font-medium">Servicio</th>
+                <th class="text-left py-2 pr-3 font-medium">Pozo / relación</th>
+                <th class="text-left py-2 pr-3 font-medium">Conf.</th>
+                <th class="text-right py-2 pr-3 font-medium">Forecast</th>
+                <th class="text-right py-2 pr-3 font-medium">Real</th></tr></thead>
+              <tbody id="panelDonaFilas" class="[&_td:first-child]:pl-3 [&_td:last-child]:pr-3"></tbody>
+            </table>
+          </div>
+        </div>`;
+
+      document.getElementById('panelDonaBuscar').addEventListener('input', (e) => {
+        panelDona.texto = e.target.value;
+        pintarFilasPanelDona();
+      });
+      document.getElementById('panelDonaOrden').addEventListener('change', (e) => {
+        panelDona.orden = e.target.value;
+        pintarFilasPanelDona();
+      });
+      document.getElementById('panelDonaCsv').addEventListener('click', exportarCsvPanelDona);
+      pintarFilasPanelDona();
+      document.getElementById('panelDonaCuerpo').scrollTop = 0;
+    }
+
+    function exportarCsvPanelDona() {
+      const filas = filasPanelDona();
+      const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const enc = ['Año', 'Mes', 'Cliente', 'Línea', 'Servicio', 'Pozo/Relación', 'Confianza', 'Forecast USD', 'Real USD'];
+      const lineas = [enc.map(esc).join(',')].concat(filas.map(r => [
+        r.anio, nombreMes[r.mes], r.cliente, r.linea_producto, r.servicio,
+        r.pozo_relacion_venta, r.confianza, r.monto_forecast ?? '', r.monto_real_usd ?? ''
+      ].map(esc).join(',')));
+      const blob = new Blob(['\ufeff' + lineas.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `detalle_${panelDona.linea}_${document.getElementById('filtroAnio').value}.csv`.replace(/\s+/g, '_');
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
 
     // ─────────────────────────────────────────────
     // Gráfico 3: Pareto de clientes (barras horizontales)
@@ -1504,7 +1733,7 @@
 
     const pBase = (p) => Number(p.monto_usd) * Number(p.probabilidad);
     const pCons = (p) => Number(p.probabilidad) >= PRON.PROB_CONSERVADOR ? pBase(p) : 0;
-    const pOpt = (p) => Number(p.probabilidad) >= PRON-PROB_OPTIMISTA ? Number(p.monto_usd) : pBase(p);
+    const pOpt = (p) => Number(p.probabilidad) >= PRON.PROB_OPTIMISTA ? Number(p.monto_usd) : pBase(p);
 
     // Series mensuales (USD y # de trabajos) por entidad, SIN extraordinarios
     function armarSeries(filas, campo) {
@@ -1562,7 +1791,7 @@
       const bt = backtest(s.usd, hoy, primerIdx);
       let pipe6m = 0, uPipe = 0;
       const porMes = meses.map(i => {
-        const del = itemsPipe.filter(p => idxMes(p.anio, p.mes) === 1);
+        const del = itemsPipe.filter(p => idxMes(p.anio, p.mes) === i);
         const sum = (fn) => del.reduce((t, p) => t + fn(p), 0);
         pipe6m += sum(pBase);
         uPipe += sum(p => (Number(p.unidades) || 1) * Number(p.probabilidad));
@@ -1590,7 +1819,7 @@
 
       const construir = (campo) => {
         const series = armarSeries(filas, campo);
-        const nombres= new Set([...series.keys(), ...pipeVigente.filter(p => p[campo])]);
+        const nombres = new Set([...series.keys(), ...pipeVigente.filter(p => p[campo])]);
         return [...nombres]
           .map(n => armarEntidad(n, series.get(n) || vacio(), pipeVigente.filter(p => p[campo] === n), hoy, primerIdx, meses))
           .filter(e => e.base6m > 0 || e.pipe6m > 0)
@@ -1609,14 +1838,34 @@
       };
     }
 
-    async function cargarPronostico() {
-      const vigente = datosPron && (Date.now() - datosPron.t) < PRON.CACHE_MIN * 60 * 1000;
-      if (!vigente) {
-        const filas = await traerTodo(() => 
+    // Historia de ventas por registro: la usan el bloque de pronóstico y la gráfica Forecast vs Real
+    let historiaPron = null;    // { t, filas, primerIdx }
+    let historiaPromesa = null;
+    let ultimoFR = null;        // últimos argumentos de dibujarChartForecastReal
+
+    function obtenerHistoriaPron() {
+      if (historiaPron && (Date.now() - historiaPron.t) < PRON.CACHE_MIN * 60 * 1000) {
+        return Promise.resolve(historiaPron.filas);
+      }
+      if (!historiaPromesa) {
+        historiaPromesa = traerTodo(() =>
           supabaseClient.from('forecast_registros')
             .select('id, cliente, linea_producto, anio, mes, monto_real_usd, extraordinario')
             .gt('monto_real_usd', 0).order('id')
-        ) || [];
+        ).then(f => {
+          const filas = f || [];
+          const primerIdx = filas.reduce((mn, r) => Math.min(mn, idxMes(r.anio, r.mes)), Infinity);
+          historiaPron = { t: Date.now(), filas, primerIdx };
+          return filas;
+        }).finally(() => { historiaPromesa = null; });
+      }
+      return historiaPromesa;
+    }
+
+    async function cargarPronostico() {
+      const vigente = datosPron && (Date.now() - datosPron.t) < PRON.CACHE_MIN * 60 * 1000;
+      if (!vigente) {
+        const filas = await obtenerHistoriaPron();
         const { data: pipe, error } = await supabaseClient.from('forecast_pipeline').select('*').eq('estatus', 'Abierta');
         if (error) console.error('Pipeline:', error);
         datosPron = calcularPronostico(filas, pipe || []);
@@ -1625,8 +1874,8 @@
     }
 
     const colorWape = (w) => w == null ? 'text-gray-400' : w < 0.2 ? 'text-green-600' : w < 0.35 ? 'text-amber-600' : 'text-red-600';
-    const fmtW = (w) => w == null ? '_' : fmtPct(w * 100);
-    const fmtS = (s) => s == null ? '_' : (s > 0 ? '+' : '') + fmtPct(s * 100);
+    const fmtW = (w) => w == null ? '—' : fmtPct(w * 100);
+    const fmtS = (s) => s == null ? '—' : (s > 0 ? '+' : '') + fmtPct(s * 100);
 
     function pintarPronostico() {
       const d = datosPron;
@@ -1646,7 +1895,7 @@
       const kpi = (titulo, valor, sub, color = 'text-gray-900') =>
         `<div class="border border-border rounded-xl p-3"><p class="text-xs text-gray-500">${titulo}</p><p class="text-lg font-semibold ${color}">${valor}</p><p class="text-xs text-gray-400">${sub}</p></div>`;
       document.getElementById('pronKpis').innerHTML =
-        kpi('Conservador (6m)', fmtUSD(t.cons6m), 'base - banda + frimado') +
+        kpi('Conservador (6m)', fmtUSD(t.cons6m), 'base - banda + firmado') +
         kpi('Base (6m)', fmtUSD(t.base6m), 'linea base + pipeline pond.', 'text-accent') +
         kpi('Optimista (6m)', fmtUSD(t.opt6m), 'base + banda + pipeline >=50%') +
         kpi('Pipeline pond. (6m)', fmtUSD(t.pipe6m), `${d.pipeN} oportunidades`) +
@@ -1655,21 +1904,58 @@
 
       // Gráfica de escenarios
       if (charts.pronostico) charts.pronostico.destroy();
-      charts.pronostico = new chart(document.getElementById('chartPronostico'), {
+      charts.pronostico = new Chart(document.getElementById('chartPronostico'), {
         type: 'line',
         data: {
           labels: d.meses.map(etiquetaIdx),
           datasets: [
             { label: 'Conservador', data: t.porMes.map(m => m.cons), borderColor: '#f59e0b', backgroundColor: '#f59e0b18', tension: 0.3, pointRadius: 3, fill: false },
-            { label: 'Base', data: t.porMes.map(m => m.base), borderColor: '#2563eb', backgroundColor: '#25633eb14', tension: 0.3, pointRadius: 3, fill: '-1' },
+            { label: 'Base', data: t.porMes.map(m => m.base), borderColor: '#2563eb', backgroundColor: '#2563eb14', tension: 0.3, pointRadius: 3, fill: '-1' },
             { label: 'Optimista', data: t.porMes.map(m => m.opt), borderColor: '#22c55e', backgroundColor: '#22c55e14', tension: 0.3, pointRadius: 3, fill: '-1' }
           ]
         },
         options: {
-          
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmtUSD(ctx.parsed.y)}` } }
+          },
+          scales: {
+            y: { grid: { color: '#eef1f6' }, ticks: { callback: (v) => '$' + (v / 1000) + 'k' } },
+            x: { grid: { display: false } }
+          }
         }
-      })
+      });
+
+      // Tabla por línea o cliente (+ fila de total)
+      document.getElementById('pronColNombre').textContent = vistaPron === 'linea' ? 'Línea' : 'Cliente';
+      document.querySelectorAll('#tabsPronostico button').forEach(b => {
+        const activo = b.dataset.vista === vistaPron;
+        b.classList.toggle('bg-accent', activo);
+        b.classList.toggle('text-white', activo);
+        b.classList.toggle('bg-white', !activo);
+        b.classList.toggle('text-gray-600', !activo);
+      });
+      const fila = (e, negrita) => `
+        <tr class="${negrita ? 'bg-gray-50 font-semibold' : ''}">
+          <td class="py-2 px-3">${escapeHtml(e.nombre)}</td>
+          <td class="py-2 px-3 text-right">${fmtUSD(e.base)}</td>
+          <td class="py-2 px-3 text-right">${fmtUSD(e.pipe6m)}</td>
+          <td class="py-2 px-3 text-right">${fmtUSD(e.cons6m)}</td>
+          <td class="py-2 px-3 text-right">${fmtUSD(e.base6m)}</td>
+          <td class="py-2 px-3 text-right">${fmtUSD(e.opt6m)}</td>
+          <td class="py-2 px-3 text-right ${colorWape(e.wape)}">${fmtW(e.wape)}</td>
+          <td class="py-2 px-3 text-right">${fmtS(e.sesgo)}</td>
+          <td class="py-2 px-3 text-right">${Math.round(e.trabajo6m).toLocaleString('en-Us')}</td>
+        </tr>`;
+      document.getElementById('pronBody').innerHTML =
+        fila(t, true) + d[vistaPron === 'linea' ? 'linea_producto' : 'cliente'].map(e => fila(e, false)).join('');
     }
+
+    document.querySelectorAll('#tabsPronostico button').forEach(b => {
+      b.addEventListener('click', () => { vistaPron = b.dataset.vista; pintarPronostico(); });
+    })
 
     // ─────────────────────────────────────────────
     // Inventario real — catalogo_herramientas agrupado por línea de Forecast
@@ -1908,6 +2194,24 @@
     window.supabaseClient = supabaseClient;
     document.dispatchEvent(new Event('supabaseListo'));
   </script>
+
+  <!-- Panel de detalle de la dona (Servicios por línea) -->
+  <div id="panelDonaFondo" data-cerrar-panel-dona class="hidden fixed inset-0 bg-black/30 z-[60] print:hidden"></div>
+  <aside id="panelDona" aria-hidden="true"
+         class="fixed top-0 right-0 h-full w-full max-w-2xl bg-white shadow-2xl z-[70] flex flex-col translate-x-full transition-transform duration-300 print:hidden">
+    <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="panelDonaPunto" class="w-3 h-3 rounded-full shrink-0"></span>
+          <h2 id="panelDonaTitulo" class="text-base font-semibold text-gray-900 truncate"></h2>
+        </div>
+        <p id="panelDonaSub" class="text-xs text-gray-500 mt-0.5"></p>
+      </div>
+      <button type="button" data-cerrar-panel-dona aria-label="Cerrar"
+              class="shrink-0 w-8 h-8 rounded-lg border border-border text-gray-500 hover:bg-gray-50">✕</button>
+    </div>
+    <div id="panelDonaCuerpo" class="flex-1 overflow-y-auto p-5 space-y-5"></div>
+  </aside>
 
 </body>
 </html>
