@@ -376,14 +376,6 @@
             <!-- Filtro cliente -->
             <select id="filtro-cliente" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200 text-slate-700">
                 <option value="">Seleccionar...</option>
-                <option value="Pemex">PETROLEOS MEXICANOS</option>
-                <option value="SLB">DOWELL SCHLUMBERGER DE MEXICO S.A. DE C.V.</option>
-                <option value="WEATHERFORD">WEATHERFORD DE MEXICO S DE RL DE CV.</option>
-                <option value="OPEX">OPEX PERFORADORA, S.A de C.V.</option>
-                <option value="GSM">CARSO INFRAESTRUCTURA Y CONSTRUCCION S.A.B. de C.V.</option>
-                <option value="BAKER HUGHES">BAKER HUGHES DE MEXICO S. DE R.L. DE C.V.</option>
-                <option value="ENERGY DRILLING">ENERGY DRILLING MARINE SERVICES S.A.P.I de C.V.</option>
-                <option value="WSE">WELL SOLUTIONS EQUIPMENT S.A. de C.V.</option>
             </select>
             <!-- Filtro estatus -->
             <select id="filtro-estatus" class="px-4 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200 text-slate-600 bg-white">
@@ -537,13 +529,23 @@
 
     <!-- VISTA ADMINISTRADOR: Todas las operaciones de empleados -->
     <div id="seccion-admin" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
-        <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-            <div class="bg-blue-50 rounded-xl p-2">
-                <i class="fas fa-shield-halved text-blue-600 text-sm"></i>
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-50 rounded-xl p-2">
+                    <i class="fas fa-shield-halved text-blue-600 text-sm"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-bold text-slate-700">Panel de Operaciones</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Todas las operaciones registradas</p>
+                </div>
             </div>
-            <div>
-                <p class="text-sm font-bold text-slate-700">Panel de Operaciones</p>
-                <p class="text-xs text-slate-400 mt-0.5">Todas las operaciones registradas</p>
+            <div class="flex items-center gap-3">
+                <button onclick="abrirModalGestionClientes()" class="bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 hover:border-slate-300 text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 transition-all whitespace-nowrap">
+                    <i class="fas fa-list text-slate-400"></i> Gestionar Clientes
+                </button>
+                <button onclick="abrirModalCliente()" class="bg-[#e31e24] hover:bg-red-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 transition-all shadow-sm shadow-red-200 whitespace-nowrap">
+                    <i class="fas fa-building"></i> Nuevo Cliente
+                </button>
             </div>
         </div>
         <!-- Filtros del panel admin -->
@@ -668,14 +670,6 @@
                     <label class="block text-xs font-semibold text-slate-500 mb-1.5">Cliente *</label>
                     <select id="f-cliente" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200 text-slate-700">
                         <option value="">Seleccionar...</option>
-                        <option value="Pemex">PETROLEOS MEXICANOS</option>
-                        <option value="SLB">DOWELL SCHLUMBERGER DE MEXICO S.A. DE C.V.</option>
-                        <option value="WEATHERFORD">WEATHERFORD DE MEXICO S DE RL DE CV.</option>
-                        <option value="OPEX">OPEX PERFORADORA, S.A de C.V.</option>
-                        <option value="GSM">CARSO INFRAESTRUCTURA Y CONSTRUCCION S.A.B. de C.V.</option>
-                        <option value="BAKER HUGHES">BAKER HUGHES DE MEXICO S. DE R.L. DE C.V.</option>
-                        <option value="ENERGY DRILLING">ENERGY DRILLING MARINE SERVICES S.A.P.I de C.V.</option>
-                        <option value="WSE">WELL SOLUTIONS EQUIPMENT S.A. de C.V.</option>
                     </select>
                 </div>
                 <div>
@@ -2358,6 +2352,44 @@
 
         <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO -->
 
+        <!-- Modal: Gestionar clientes -->
+        <div id="modal-gestion-clientes" class="hidden fixed inset-0 z-[350] bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
+            <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl flex flex-col" style="max-height:85vh;">
+                <div class="flex items-center justify-between px-8 py-5 border-b border-slate-100">
+                    <div>
+                        <h4 class="text-slate-800 font-bold text-lg">Gestionar Clientes</h4>
+                        <p class="text-slate-400 text-sm mt-0.5">Da de baja o elimina clientes del catálogo.</p>
+                    </div>
+                    <button onclick="cerrarModalGestionClientes()" class="text-slate-400 hover:text-red-600 transition-colors h-9 w-9 rounded-xl border border-slate-200 flex items-center justify-center">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div id="lista-gestion-clientes" class="px-8 py-5 overflow-y-auto space-y-2"></div>
+            </div>
+        </div>
+
+        <!-- Modal: Nuevo cliente -->
+        <div id="modal-cliente" class="hidden fixed inset-0 z-[350] bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
+            <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 flex flex-col gap-5">
+                <div>
+                    <h4 class="text-slate-800 font-bold text-lg">Nuevo Cliente</h4>
+                    <p class="text-slate-400 text-sm mt-1">Aparecerá en el formulario de todas las operaciones.</p>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Nombre corto *</label>
+                    <input id="nuevo-cliente-codigo" type="text" placeholder="Ej. PEMEX, SLB..." class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-200">
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Razón social *</label>
+                    <input id="nuevo-cliente-razon" type="text" placeholder="Nombre legal completo" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-200">
+                </div>
+                <div class="flex gap-3 justify-end">
+                    <button onclick="cerrarModalCliente()" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-500 text-sm font-semibold hover:bg-slate-50 transition-all">Cancelar</button>
+                    <button id="btn-guardar-cliente" onclick="guardarCliente()" class="px-5 py-2.5 rounded-xl bg-[#e31e24] hover:bg-red-700 text-white text-sm font-bold transition-all">Guardar</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Modal: Línea de producto -->
         <div id="modal-linea-producto" class="hidden fixed inset-0 z-[350] bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
             <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-8 flex flex-col gap-6">
@@ -2386,7 +2418,7 @@
             </div>
         </div>
 
-        <div id="modal-confirm" class="hidden fixed inset-0 z-[300] bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
+        <div id="modal-confirm" class="hidden fixed inset-0 z-[400] bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
             <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-7 text-center">
                 <div id="modal-icono" class="text-4xl mb-4">⚠️</div>
                 <h4 id="modal-titulo" class="text-slate-800 font-bold text-lg mb-2">¿Estás seguro?</h4>
@@ -2403,7 +2435,7 @@
         </div>
 
         <!-- MODAL DE AVISO (un solo botón, reemplaza al alert() nativo) -->
-        <div id="modal-aviso" class="hidden fixed inset-0 z-[300] bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
+        <div id="modal-aviso" class="hidden fixed inset-0 z-[400] bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
             <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-7 text-center">
                 <div id="aviso-icono" class="text-4xl mb-4">⚠️</div>
                 <h4 id="aviso-titulo" class="text-slate-800 font-bold text-lg mb-2">Atención</h4>
@@ -2563,6 +2595,7 @@
                 kpiContainer.classList.toggle('hidden', !esEmpleado());
             }
 
+            await cargarClientes();
             await cargarOperaciones();
         }
     }
@@ -2585,6 +2618,251 @@
 
     enviarLatido();
     intervaloLatido = setInterval(enviarLatido, 30000);
+    }
+
+    // ── CATÁLOGO DE CLIENTES (desde Supabase) ──
+    let clientesCatalogo = [];
+
+    function escaparHtml(t) {
+        return String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function razonSocialDe(codigo) {
+        return clientesCatalogo.find(c => c.codigo === codigo)?.razon_social || codigo || '—';
+    }
+
+    async function cargarClientes() {
+        try {
+            const res = await fetch(
+                `${SUPABASE_URL}/rest/v1/cementing_clientes?activo=eq.true&order=razon_social.asc`,
+                { headers }
+            );
+            const data = await res.json();
+            clientesCatalogo = Array.isArray(data) ? data : [];
+        } catch (e) {
+            console.error('Error cargando clientes:', e);
+            clientesCatalogo = [];
+        }
+        pintarSelectsClientes();
+    }
+
+    function pintarSelectsClientes() {
+        ['f-cliente', 'filtro-cliente'].forEach(id => {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            const valorActual = sel.value;
+            sel.innerHTML = '<option value="">Seleccionar...</option>' +
+                clientesCatalogo.map(c =>
+                    `<option value="${escaparHtml(c.codigo)}">${escaparHtml(c.razon_social)}</option>`
+                ).join('');
+            sel.value = valorActual;
+        });
+    }
+
+    function abrirModalCliente() {
+        document.getElementById('nuevo-cliente-codigo').value = '';
+        document.getElementById('nuevo-cliente-razon').value = '';
+        document.getElementById('modal-cliente').classList.remove('hidden');
+    }
+
+    function cerrarModalCliente() {
+        document.getElementById('modal-cliente').classList.add('hidden');
+    }
+
+    async function guardarCliente() {
+        const codigo = document.getElementById('nuevo-cliente-codigo').value.trim();
+        const razon  = document.getElementById('nuevo-cliente-razon').value.trim();
+
+        if (!codigo || !razon) {
+            await avisar({ titulo: 'Falta información', mensaje: 'Captura el nombre corto y la razón social.' });
+            return;
+        }
+        if (clientesCatalogo.some(c => c.codigo.toLowerCase() === codigo.toLowerCase())) {
+            await avisar({ titulo: 'Cliente duplicado', mensaje: 'Ya existe un cliente con ese nombre corto.' });
+            return;
+        }
+
+        const btn = document.getElementById('btn-guardar-cliente');
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/cementing_clientes`, {
+                method: 'POST',
+                headers: { ...headers, 'Prefer': 'return=minimal' },
+                body: JSON.stringify({ codigo, razon_social: razon })
+            });
+
+            if (!res.ok) {
+                console.error(await res.text());
+                await avisar({ icono: '❌', titulo: 'No se pudo guardar', mensaje: 'Revisa tus permisos o intenta de nuevo.' });
+            } else {
+                cerrarModalCliente();
+                await cargarClientes();
+                mostrarToast('✅ Cliente agregado correctamente.');
+            }
+        } catch (e) {
+            console.error(e);
+            await avisar({ icono: '❌', titulo: 'Error de conexión', mensaje: 'No se pudo conectar con Supabase.' });
+        }
+
+        btn.disabled = false;
+    }
+
+    // ── GESTIÓN DE CLIENTES (baja / reactivar / eliminar) ──
+    let todosLosClientes = [];
+
+    async function abrirModalGestionClientes() {
+        document.getElementById('modal-gestion-clientes').classList.remove('hidden');
+        await cargarListaGestionClientes();
+    }
+
+    function cerrarModalGestionClientes() {
+        document.getElementById('modal-gestion-clientes').classList.add('hidden');
+    }
+
+    async function cargarListaGestionClientes() {
+        const cont = document.getElementById('lista-gestion-clientes');
+        cont.innerHTML = '<p class="text-sm text-slate-400 text-center py-8">Cargando...</p>';
+
+        try {
+            const res = await fetch(
+                `${SUPABASE_URL}/rest/v1/cementing_clientes?select=*&order=razon_social.asc`,
+                { headers }
+            );
+            const data = await res.json();
+            todosLosClientes = Array.isArray(data) ? data : [];
+        } catch (e) {
+            console.error(e);
+            cont.innerHTML = '<p class="text-sm text-red-400 text-center py-8">Error al cargar clientes.</p>';
+            return;
+        }
+
+        if (!todosLosClientes.length) {
+            cont.innerHTML = '<p class="text-sm text-slate-400 text-center py-8">No hay clientes registrados.</p>';
+            return;
+        }
+
+        cont.innerHTML = todosLosClientes.map(c => `
+            <div class="flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 ${c.activo ? '' : 'bg-slate-50 opacity-70'}">
+                <div class="min-w-0">
+                    <p class="text-sm font-bold text-slate-700 truncate">${escaparHtml(c.razon_social)}</p>
+                    <p class="text-xs text-slate-400">
+                        ${escaparHtml(c.codigo)}
+                        ${c.activo ? '' : '<span class="ml-2 text-[10px] font-bold uppercase bg-slate-200 text-slate-500 px-2 py-0.5 rounded-full">Dado de baja</span>'}
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    ${c.activo
+                        ? `<button onclick="cambiarEstadoCliente('${c.id}', false)" class="text-amber-600 hover:text-amber-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-200 hover:bg-amber-50 transition-all">
+                            <i class="fas fa-ban mr-1"></i> Dar de baja
+                        </button>`
+                        : `<button onclick="cambiarEstadoCliente('${c.id}', true)" class="text-green-600 hover:text-green-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-green-200 hover:bg-green-50 transition-all">
+                            <i class="fas fa-rotate-left mr-1"></i> Reactivar
+                        </button>`
+                    }
+                    <button onclick="eliminarCliente('${c.id}')" title="Eliminar definitivamente" class="text-slate-400 hover:text-red-600 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-red-200 hover:bg-red-50 transition-all">
+                        <i class="fas fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function cambiarEstadoCliente(id, activo) {
+        const cliente = todosLosClientes.find(c => c.id === id);
+        if (!cliente) return;
+
+        if (!activo) {
+            const ok = await confirmar({
+                icono: '🚫',
+                titulo: 'Dar de baja cliente',
+                mensaje: `"${cliente.razon_social}" ya no aparecerá en el formulario ni en los filtros. Sus operaciones anteriores se conservan.`,
+                textoAceptar: 'Sí, dar de baja',
+                colorAceptar: 'bg-amber-500 hover:bg-amber-600'
+            });
+            if (!ok) return;
+        }
+
+        try {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/cementing_clientes?id=eq.${id}`, {
+                method: 'PATCH',
+                headers: { ...headers, 'Prefer': 'return=minimal' },
+                body: JSON.stringify({ activo })
+            });
+
+            if (!res.ok) {
+                console.error(await res.text());
+                mostrarToast('No se pudo actualizar el cliente.', 'error');
+                return;
+            }
+
+            await cargarClientes();
+            await cargarListaGestionClientes();
+            mostrarToast(activo ? '✅ Cliente reactivado.' : '🚫 Cliente dado de baja.', activo ? 'exito' : 'info');
+        } catch (e) {
+            console.error(e);
+            mostrarToast('Error de conexión.', 'error');
+        }
+    }
+
+    async function eliminarCliente(id) {
+        const cliente = todosLosClientes.find(c => c.id === id);
+        if (!cliente) return;
+
+        // 1. ¿Tiene operaciones registradas? (ahí se guarda el código del cliente)
+        try {
+            const resOps = await fetch(
+                `${SUPABASE_URL}/rest/v1/cementing_operaciones?cliente=eq.${encodeURIComponent(cliente.codigo)}&select=id&limit=1`,
+                { headers }
+            );
+            const ops = await resOps.json();
+
+            if (Array.isArray(ops) && ops.length > 0) {
+                await avisar({
+                    icono: '⚠️',
+                    titulo: 'No se puede eliminar',
+                    mensaje: `"${cliente.razon_social}" tiene operaciones registradas. Usa "Dar de baja" para ocultarlo sin perder el historial.`
+                });
+                return;
+            }
+        } catch (e) {
+            console.error(e);
+            mostrarToast('No se pudo verificar las operaciones del cliente.', 'error');
+            return;
+        }
+
+        // 2. Confirmar
+        const ok = await confirmar({
+            icono: '🗑️',
+            titulo: 'Eliminar cliente',
+            mensaje: `"${cliente.razon_social}" se eliminará permanentemente de la base de datos.`,
+            textoAceptar: 'Sí, eliminar',
+            colorAceptar: 'bg-[#e31e24] hover:bg-red-700'
+        });
+        if (!ok) return;
+
+        // 3. Borrar (pidiendo la fila de vuelta para confirmar que sí se borró)
+        try {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/cementing_clientes?id=eq.${id}`, {
+                method: 'DELETE',
+                headers: { ...headers, 'Prefer': 'return=representation' }
+            });
+
+            const borrados = res.ok ? await res.json() : [];
+
+            if (!res.ok || !borrados.length) {
+                console.error('No se borró nada. Revisa la política de DELETE.');
+                mostrarToast('No se pudo eliminar el cliente. Revisa tus permisos.', 'error');
+                return;
+            }
+
+            await cargarClientes();
+            await cargarListaGestionClientes();
+            mostrarToast('🗑️ Cliente eliminado.', 'info');
+        } catch (e) {
+            console.error(e);
+            mostrarToast('Error de conexión.', 'error');
+        }
     }
 
     let operaciones = []; // cache local
@@ -5252,17 +5530,6 @@
             return seccion(titulo, y);
         };
 
-        const razonesSociales = {
-            'Pemex': 'PETROLEOS MEXICANOS',
-            'SLB': 'DOWELL SCHLUMBERGER DE MEXICO S.A. DE C.V.',
-            'WEATHERFORD': 'WEATHERFORD DE MEXICO S DE RL DE CV',
-            'OPEX': 'OPEX PERFORADORA, S.A de C.V.',
-            'GSM': 'CARSO INFRAESTRUCTURA Y CONSTRUCCION S.A.B. de C.V.',
-            'BAKER HUGHES': 'BAKER HUGHES DE MEXICO S. DE R.L. DE C.V.',
-            'ENERGY DRILLING': 'ENERGY DRILLING MARINE SERVICES S.A.P.I de C.V.',
-            'WSE': 'WELL SOLUTIONS EQUIPMENT S.A. de C.V.'
-        };
-
         const fila = (label, valor, yPos, oculto = false) => {
             if (oculto) return yPos; // Campo marcado "No aplica": se omite la fila
             doc.setFontSize(8.5);
@@ -5290,7 +5557,7 @@
         };
 
         y = nuevaSeccion('IDENTIFICACIÓN DE LA OPERACIÓN', y, 4);
-        y = fila('Cliente', razonesSociales[op.cliente] || op.cliente, y);
+        y = fila('Cliente', razonSocialDe(op.cliente), y);
         y = fila('Pozo / Plataforma',        op.nombre_pozo, y);
         y = fila('Equipo de Perforación',    op.rig,         y);
         y = fila('Ingeniero Responsable',    op.ingeniero,   y);
