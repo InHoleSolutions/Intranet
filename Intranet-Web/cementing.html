@@ -2876,6 +2876,21 @@
         return rolUsuario === 'Empleado' || rolUsuario === 'Operaciones';
     }
 
+    // Administrador y QHSE (cualquier rol que no sea Empleado/Operaciones)
+    function esAdminOQhse() {
+        return !esEmpleado();
+    }
+
+    // Etiqueta "Modificado por..." (se muestra si Admin/QHSE editó la operación)
+    function etiquetaModificado(op) {
+        if (!op.modificado_por) return '';
+        const fecha = op.modificado_at ? formatearFecha(op.modificado_at) : '';
+        return `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full mt-1"
+                      title="Modificado por ${op.modificado_por} (${op.modificado_por_rol || ''}) ${fecha}">
+                    <i class="fas fa-pen-to-square"></i> Modificado por ${op.modificado_por}${op.modificado_por_rol ? ' · ' + op.modificado_por_rol : ''}
+                </span>`;
+    }
+
     cargarUsuario();
 
     // ── CARGAR OPERACIONES ──
@@ -3042,6 +3057,7 @@
                 <td class="px-6 py-4">
                     <p class="font-bold text-slate-800 text-sm">${op.nombre_pozo || '—'}</p>
                     <p class="text-xs text-slate-400 mt-0.5">${op.rig || 'Sin rig'}</p>
+                    ${etiquetaModificado(op)}
                 </td>
                 <td class="px-6 py-4 text-sm text-slate-600">${op.cliente || '—'}</td>
                 <td class="px-6 py-4 text-sm text-slate-500">${formatearFecha(op.created_at)}</td>
@@ -3054,6 +3070,9 @@
                     <div class="flex items-center justify-center gap-2">
                         <button onclick="abrirOperacion('${op.id}')" class="text-blue-500 hover:text-blue-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-blue-200 hover:bg-blue-50 transition-all">
                             <i class="fas fa-eye mr-1"></i> Ver
+                        </button>
+                        <button onclick="editarOperacion('${op.id}')" title="Editar operacion" class="text-amber-600 hover:text-amber-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-200 hover:bg-amber-50 transition-all">
+                            <i class="fas fa-pen mr-1"></i> Editar
                         </button>
                         ${op.finalizada
                             ? `<button onclick="verYExportarPDF('${op.id}')" class="text-green-500 hover:text-green-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-green-200 hover:bg-green-50 transition-all">
@@ -3081,6 +3100,7 @@
                 </div>
                 <p class="font-bold text-slate-800 text-sm">${op.nombre_pozo || '—'}</p>
                 <p class="text-xs text-slate-400 mb-2">${op.rig || 'Sin rig'}</p>
+                <div class="mb-2">${etiquetaModificado(op)}</div>
                 <div class="flex items-center justify-between text-xs text-slate-500 mb-3">
                     <span>${op.cliente || '—'}</span>
                     <span>${formatearFecha(op.created_at)}</span>
@@ -3093,6 +3113,9 @@
                 <div class="flex items-center gap-2">
                     <button onclick="abrirOperacion('${op.id}')" class="flex-1 text-blue-500 hover:text-blue-700 text-xs font-bold px-3 py-2 rounded-lg border border-blue-200 hover:bg-blue-50 transition-all">
                         <i class="fas fa-eye mr-1"></i> Ver
+                    </button>
+                    <button onclick="editarOperacion('${op.id}')" class="flex-1 text-amber-600 hover:text-amber-700 text-xs font-bold px-3 py-2 rounded-lg border border-amber-200 hover:bg-amber-50 transition-all">
+                        <i class="fas fa-pen mr-1"></i> Editar
                     </button>
                     ${op.finalizada
                         ? `<button onclick="verYExportarPDF('${op.id}')" class="flex-1 text-green-500 hover:text-green-700 text-xs font-bold px-3 py-2 rounded-lg border border-green-200 hover:bg-green-50 transition-all">
@@ -3185,6 +3208,7 @@
                 <td class="px-6 py-4">
                     <p class="font-bold text-slate-800 text-sm">${op.nombre_pozo || '—'}</p>
                     <p class="text-xs text-slate-400 mt-0.5">${op.rig || 'Sin rig'}</p>
+                    ${etiquetaModificado(op)}
                 </td>
                 <td class="px-6 py-4 text-sm text-slate-500">${formatearFecha(op.created_at)}</td>
                 <td class="px-6 py-4">
@@ -3457,7 +3481,7 @@
 
         if (id) {
             const opLocal = operaciones.find(o => o.id === id);
-            if (opLocal?.finalizada && opLocal?.estatus_revision !== 'rechazado') {
+            if (esEmpleado() && opLocal?.finalizada && opLocal?.estatus_revision !== 'rechazado') {
                 mostrarToast('🔒 Esta operación está finalizada y no puede editarse.');
                 return;
             }
@@ -3627,7 +3651,7 @@
         document.getElementById('btn-anterior').classList.toggle('hidden', idxActual === 0);
         document.getElementById('btn-siguiente').classList.toggle('hidden', idxActual === ORDEN_PASOS.length - 1);
         document.getElementById('btn-guardar').classList.toggle('hidden', n !== 6);
-        document.getElementById('btn-finalizar').classList.toggle('hidden', n !== 6);
+        document.getElementById('btn-finalizar').classList.toggle('hidden', n !== 6 || !esEmpleado());
     }
 
     function pasoSiguiente() {
@@ -4848,16 +4872,25 @@
             dp_perdida_circulacion:           numeroOCero(document.getElementById('f-dp-perdida-circulacion').value),
             dp_herramientas:                  herramientasPozo.filter(h => h && h.trim() !== ''),
             ...(jobId && { job_id: jobId }),
-            usuario_id: usuarioId,
-            finalizada: finalizar,
-            ...(finalizar && { estatus_revision: 'en_revision' }),
-            numero_revision: finalizar
-                ? ((operacionEditandoId
-                    ? (operaciones.find(o => o.id === operacionEditandoId)?.numero_revision || 0)
-                    : 0) + 1)
-                : (operacionEditandoId
-                    ? (operaciones.find(o => o.id === operacionEditandoId)?.numero_revision || 0)
-                    : 0),
+            // Solo el empleado cambia dueño / estatus. Admin y QHSE solo corrigen datos.
+            ...(esEmpleado() && {
+                usuario_id: usuarioId,
+                finalizada: finalizar,
+                ...(finalizar && { estatus_revision: 'en_revision' }),
+                numero_revision: finalizar
+                    ? ((operacionEditandoId
+                        ? (operaciones.find(o => o.id === operacionEditandoId)?.numero_revision || 0)
+                        : 0) + 1)
+                    : (operacionEditandoId
+                        ? (operaciones.find(o => o.id === operacionEditandoId)?.numero_revision || 0)
+                        : 0),
+            }),
+            // Auditoría: solo cuando Admin/QHSE editan una operación existente
+            ...(esAdminOQhse() && operacionEditandoId && {
+                modificado_por: perfilNombre,
+                modificado_por_rol: rolUsuario,
+                modificado_at: new Date().toISOString(),
+            }),
             os_ot:               document.getElementById('f-os-ot').value.trim() || null,
             conformidad:         document.getElementById('f-conformidad').value || null,
             tipo_observacion:    document.getElementById('f-tipo-observacion').value || null,
@@ -4947,7 +4980,8 @@
 
         // Título
         document.getElementById('rep-titulo').textContent    = op.nombre_pozo || 'Operación sin nombre';
-        document.getElementById('rep-subtitulo').textContent = `${op.cliente || '—'} · ${op.rig || '—'}`;
+        document.getElementById('rep-subtitulo').textContent = `${op.cliente || '—'} · ${op.rig || '—'}`
+            + (op.modificado_por ? ` · ✏️ Modificado por ${op.modificado_por} (${op.modificado_por_rol || 'Admin'}) el ${formatearFecha(op.modificado_at)}` : '');
 
         // KPIs
         document.getElementById('rep-duracion-bombeo').textContent = calcDuracion(op.fecha_inicio_bombeo, op.fecha_fin_bombeo);
@@ -5177,7 +5211,7 @@
 
         const btnEditarReporte = document.getElementById('btn-editar-reporte');
         if (btnEditarReporte) {
-            const puedeEditar = esEmpleado() && (!op.finalizada || op.estatus_revision === 'rechazado');
+            const puedeEditar = esAdminOQhse() || (!op.finalizada || op.estatus_revision === 'rechazado');
             btnEditarReporte.classList.toggle('hidden', !puedeEditar);
         }
         document.body.style.overflow = 'hidden';
@@ -5932,8 +5966,6 @@
 
     // ── CARGAR BITÁCORA EN EL FORMULARIO (modo edición) ──
     async function cargarBitacoraEnFormulario(operacionId) {
-        if (!esEmpleado()) return;
-
         try {
             const res = await fetch(
                 `${SUPABASE_URL}/rest/v1/cementing_bitacora?operacion_id=eq.${operacionId}&order=fecha.asc,orden.asc`,
@@ -6008,8 +6040,6 @@
 
     // ── GUARDAR BITÁCORA ──
     async function guardarBitacora(operacionId) {
-        if (!esEmpleado()) return;
-
         const filas = [];
         const contadorPorFecha = {};
 
