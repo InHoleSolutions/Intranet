@@ -2878,7 +2878,19 @@
 
     // Administrador y QHSE (cualquier rol que no sea Empleado/Operaciones)
     function esAdminOQhse() {
-        return !esEmpleado();
+        return rolUsuario === 'Administrador' || rolUsuario === 'QHSE';
+    }
+
+    // Botón Editar solo para Administrador y QHSE (Ingeniería y Ventas solo ve)
+    function botonEditar(op, movil) {
+        if (!esAdminOQhse()) return '';
+        return movil
+            ? `<button onclick="editarOperacion('${op.id}')" class="flex-1 text-amber-600 hover:text-amber-700 text-xs font-bold px-3 py-2 rounded-lg border border-amber-200 hover:bg-amber-50 transition-all">
+                    <i class="fas fa-pen mr-1"></i> Editar
+               </button>`
+            : `<button onclick="editarOperacion('${op.id}')" title="Editar operación" class="text-amber-600 hover:text-amber-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-200 hover:bg-amber-50 transition-all">
+                    <i class="fas fa-pen mr-1"></i> Editar
+               </button>`;
     }
 
     // Etiqueta "Modificado por..." (se muestra si Admin/QHSE editó la operación)
@@ -3071,9 +3083,6 @@
                         <button onclick="abrirOperacion('${op.id}')" class="text-blue-500 hover:text-blue-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-blue-200 hover:bg-blue-50 transition-all">
                             <i class="fas fa-eye mr-1"></i> Ver
                         </button>
-                        <button onclick="editarOperacion('${op.id}')" title="Editar operacion" class="text-amber-600 hover:text-amber-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-200 hover:bg-amber-50 transition-all">
-                            <i class="fas fa-pen mr-1"></i> Editar
-                        </button>
                         ${op.finalizada
                             ? `<button onclick="verYExportarPDF('${op.id}')" class="text-green-500 hover:text-green-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-green-200 hover:bg-green-50 transition-all">
                                 <i class="fas fa-file-arrow-down mr-1"></i> PDF
@@ -3113,9 +3122,6 @@
                 <div class="flex items-center gap-2">
                     <button onclick="abrirOperacion('${op.id}')" class="flex-1 text-blue-500 hover:text-blue-700 text-xs font-bold px-3 py-2 rounded-lg border border-blue-200 hover:bg-blue-50 transition-all">
                         <i class="fas fa-eye mr-1"></i> Ver
-                    </button>
-                    <button onclick="editarOperacion('${op.id}')" class="flex-1 text-amber-600 hover:text-amber-700 text-xs font-bold px-3 py-2 rounded-lg border border-amber-200 hover:bg-amber-50 transition-all">
-                        <i class="fas fa-pen mr-1"></i> Editar
                     </button>
                     ${op.finalizada
                         ? `<button onclick="verYExportarPDF('${op.id}')" class="flex-1 text-green-500 hover:text-green-700 text-xs font-bold px-3 py-2 rounded-lg border border-green-200 hover:bg-green-50 transition-all">
@@ -3229,6 +3235,7 @@
                                 <i class="fas fa-file-arrow-down mr-1"></i> PDF
                             </button>`
                         }
+                        ${botonEditar(op, false)}
                         ${accionesRevision}
                     </div>
                 </td>
@@ -3266,6 +3273,7 @@
                         <i class="fas fa-eye mr-1"></i> Ver
                     </button>
                     ${botonPDF}
+                    ${botonEditar(op, true)}
                 </div>
                 ${accionesRevision ? `<div class="flex items-center gap-2">${accionesRevision}</div>` : ''}
             `;
@@ -3481,7 +3489,7 @@
 
         if (id) {
             const opLocal = operaciones.find(o => o.id === id);
-            if (esEmpleado() && opLocal?.finalizada && opLocal?.estatus_revision !== 'rechazado') {
+            if (!esAdminOQhse() && opLocal?.finalizada && opLocal?.estatus_revision !== 'rechazado') {
                 mostrarToast('🔒 Esta operación está finalizada y no puede editarse.');
                 return;
             }
@@ -4017,46 +4025,76 @@
     let catalogoTablaActiva = 'unificado';
 
     // ── HERRAMIENTAS DE POZO (dinámicas, paso 4) ──
-    let herramientasPozo = [''];   // arranca con 1 campo vacío
+    let herramientasPozo = [{ nombre: '', profundidad: '' }];   // arranca con 1 campo vacío
+
+    // Convierte datos viejos (texto) y nuevos (objeto) al formato { nombre, profundidad }
+    function normalizarHerramientasPozo(lista) {
+        if (!Array.isArray(lista)) return [];
+        return lista.map(h => typeof h === 'string'
+            ? { nombre: h, profundidad: '' }
+            : { nombre: h?.nombre || '', profundidad: h?.profundidad ?? '' });
+    }
+
+    function formatearHerramientaPozo(h) {
+        const p = (h.profundidad !== '' && h.profundidad != null) ? ` @ ${h.profundidad} m` : '';
+        return `${h.nombre}${p}`;
+    }
 
     function renderHerramientasPozo() {
         const cont = document.getElementById('dp-herramientas-container');
         if (!cont) return;
-        cont.innerHTML = herramientasPozo.map((valor, i) => `
-            <div class="relative">
-                <label class="block text-xs font-semibold text-slate-500 mb-1.5">Herramienta ${i + 1}</label>
-                <input type="text"
-                    data-index="${i}"
-                    value="${(valor || '').replace(/"/g, '&quot;')}"
-                    oninput="actualizarHerramientaPozo(${i}, this.value)"
-                    placeholder="Ej. Mandril SPMO, Packer, Cople Flotador, Zapata, Niple de asiento @ 1000 mts"
-                    class="w-full px-4 py-2.5 pr-10 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+        cont.innerHTML = herramientasPozo.map((h, i) => `
+            <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-3 items-end">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Herramienta ${i + 1}</label>
+                    <input type="text"
+                        value="${escaparHtml(h.nombre)}"
+                        oninput="actualizarHerramientaPozo(${i}, this.value)"
+                        placeholder="Ej. Mandril SPMO, Packer, Cople Flotador, Zapata, Niple de asiento"
+                        class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Profundidad (m)</label>
+                    <input type="number" min="0" max="1000" step="0.01"
+                        value="${escaparHtml(h.profundidad)}"
+                        oninput="actualizarProfundidadPozo(${i}, this)"
+                        placeholder="0 - 1000"
+                        class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                </div>
                 ${herramientasPozo.length > 1 ? `
                 <button type="button" onclick="eliminarHerramientaPozo(${i})"
-                    class="absolute right-3 top-[34px] text-slate-400 hover:text-red-600 transition-colors"
+                    class="text-slate-400 hover:text-red-600 transition-colors sm:pb-3"
                     title="Quitar herramienta">
                     <i class="fas fa-times-circle"></i>
-                </button>` : ''}
+                </button>` : '<div class="hidden sm:block w-4"></div>'}
             </div>
         `).join('');
     }
 
     function agregarHerramientaPozo() {
-        herramientasPozo.push('');
+        herramientasPozo.push({ nombre: '', profundidad: '' });
         renderHerramientasPozo();
-        // Foco automático al nuevo campo
-        const inputs = document.querySelectorAll('#dp-herramientas-container input');
+        const inputs = document.querySelectorAll('#dp-herramientas-container input[type="text"]');
         if (inputs.length) inputs[inputs.length - 1].focus();
     }
 
     function eliminarHerramientaPozo(index) {
-        if (herramientasPozo.length <= 1) return; // siempre dejar al menos 1
+        if (herramientasPozo.length <= 1) return;
         herramientasPozo.splice(index, 1);
         renderHerramientasPozo();
     }
 
     function actualizarHerramientaPozo(index, valor) {
-        herramientasPozo[index] = valor;
+        herramientasPozo[index].nombre = valor;
+    }
+
+    function actualizarProfundidadPozo(index, el) {
+        if (el.value !== '') {
+            let n = parseFloat(el.value);
+            if (n > 1000) { n = 1000; el.value = 1000; }
+            if (n < 0)    { n = 0;    el.value = 0; }
+        }
+        herramientasPozo[index].profundidad = el.value;
     }
 
     const TABLAS_CATALOGO = {
@@ -4320,7 +4358,7 @@
         document.getElementById('calc-estancia').textContent = '— días';
         herramientasSeleccionadas = [];
         renderizarSeleccionadas();
-        herramientasPozo = [''];
+        herramientasPozo = [{ nombre: '', profundidad: '' }];
         renderHerramientasPozo();
         // Limpiar bitácora
         document.getElementById('tabla-bitacora').innerHTML = '';
@@ -4447,8 +4485,8 @@
         document.getElementById('f-dp-densidad-fluido-control').value      = op.dp_densidad_fluido_control || '';
         document.getElementById('f-dp-perdida-circulacion').value          = op.dp_perdida_circulacion || '';
         herramientasPozo = (Array.isArray(op.dp_herramientas) && op.dp_herramientas.length > 0)
-            ? [...op.dp_herramientas]
-            : [''];
+            ? normalizarHerramientasPozo(op.dp_herramientas)
+            : [{ nombre: '', profundidad: '' }];
         renderHerramientasPozo();
         calcularTiempos();
 
@@ -4870,7 +4908,9 @@
             dp_tipo_fluido_control:           document.getElementById('f-dp-tipo-fluido-control').value || null,
             dp_densidad_fluido_control:       parseFloat(document.getElementById('f-dp-densidad-fluido-control').value) || null,
             dp_perdida_circulacion:           numeroOCero(document.getElementById('f-dp-perdida-circulacion').value),
-            dp_herramientas:                  herramientasPozo.filter(h => h && h.trim() !== ''),
+            dp_herramientas:                  herramientasPozo
+                .filter(h => h && h.nombre && h.nombre.trim() !== '')
+                .map(h => ({ nombre: h.nombre.trim(), profundidad: h.profundidad === '' ? null : parseFloat(h.profundidad) })),
             ...(jobId && { job_id: jobId }),
             // Solo el empleado cambia dueño / estatus. Admin y QHSE solo corrigen datos.
             ...(esEmpleado() && {
@@ -5070,12 +5110,13 @@
         document.getElementById('rep-dp-perdida-circulacion').textContent  = op.dp_perdida_circulacion != null ? `${op.dp_perdida_circulacion} m` : '—';
 
         const repHerramientas = document.getElementById('rep-dp-herramientas');
-        const listaHerramientas = Array.isArray(op.dp_herramientas) ? op.dp_herramientas.filter(h => h && h.trim() !== '') : [];
+        const listaHerramientas = normalizarHerramientasPozo(op.dp_herramientas).filter(h => h.nombre.trim() !== '');
         repHerramientas.innerHTML = listaHerramientas.length > 0
             ? listaHerramientas.map((h, i) => `
                 <div class="bg-white/5 rounded-lg px-3 py-2">
                     <p class="text-[11px] text-slate-500 mb-1">Herramienta ${i + 1}</p>
-                    <p class="text-white font-semibold">${h}</p>
+                    <p class="text-white font-semibold">${h.nombre}</p>
+                    <p class="text-slate-400 text-xs mt-0.5">${h.profundidad !== '' && h.profundidad != null ? h.profundidad + ' m' : 'Sin profundidad'}</p>
                 </div>
               `).join('')
             : '<div class="text-slate-500 col-span-full">—</div>';
@@ -5211,7 +5252,7 @@
 
         const btnEditarReporte = document.getElementById('btn-editar-reporte');
         if (btnEditarReporte) {
-            const puedeEditar = esAdminOQhse() || (!op.finalizada || op.estatus_revision === 'rechazado');
+            const puedeEditar = esAdminOQhse() || (esEmpleado() && (!op.finalizada || op.estatus_revision === 'rechazado'));
             btnEditarReporte.classList.toggle('hidden', !puedeEditar);
         }
         document.body.style.overflow = 'hidden';
@@ -5625,11 +5666,11 @@
         y = fila('Densidad del Fluido de Control', op.dp_densidad_fluido_control != null ? `${op.dp_densidad_fluido_control} gr/cm³` : '—', y);
         y = fila('Pérdida de Circulación',     op.dp_perdida_circulacion != null ? `${op.dp_perdida_circulacion} m` : '—', y);
 
-        const pdfHerramientas = Array.isArray(op.dp_herramientas) ? op.dp_herramientas.filter(h => h && h.trim() !== '') : [];
+        const pdfHerramientas = normalizarHerramientasPozo(op.dp_herramientas).filter(h => h.nombre.trim() !== '');
         y = nuevaSeccion('PROFUNDIDAD DE INSTALACIÓN DE HERRAMIENTAS', y + 4, Math.max(pdfHerramientas.length, 1));
         if (pdfHerramientas.length > 0) {
             pdfHerramientas.forEach((h, i) => {
-                y = fila(`Herramienta ${i + 1}`, h, y);
+                y = fila(`Herramienta ${i + 1}`, formatearHerramientaPozo(h), y);
             });
         } else {
             y = fila('Herramienta 1', '—', y);
@@ -6557,6 +6598,8 @@
                 if (cardsFlotante) {
                     cardsFlotante.innerHTML = `<p class="text-center py-10"><i class="fas fa-inbox text-slate-200 text-2xl mb-2 block"></i><span class="text-slate-400 text-sm">No hay solicitudes</span></p>`;
                 }
+                actualizarBadgeNotif();
+                sincronizarTablaFlotante();
                 return;
             }
             filaVacia.classList.add('hidden');
@@ -6595,6 +6638,7 @@
                 const tr = document.createElement('tr');
                 tr.className = 'border-b border-slate-100 hover:bg-slate-50 transition-all fila-animada';
                 tr.dataset.estatus = sol.estatus;
+                tr.dataset.id = sol.id;
                 tr.style.animationDelay = `${index * 60}ms`;
                 tr.innerHTML = `
                     <td class="px-6 py-4">
@@ -6657,7 +6701,8 @@
                 cardsFlotante.innerHTML = tarjetasHTML.join('');
             }
 
-        actualizarBadgeNotif();
+            actualizarBadgeNotif();
+            sincronizarTablaFlotante();
         } catch(e) {
             console.error('Error cargando solicitudes:', e);
         }
@@ -6698,6 +6743,9 @@
             textoAceptar: t.btn, colorAceptar: t.color
         });
         if (!ok) return;
+
+        // La campana baja de inmediato
+        marcarSolicitudResuelta(solicitudId, decision);
 
         try {
             // 1. Traer los datos de la solicitud (para saber el tipo, formato_id o formato_otro_id)
@@ -6756,6 +6804,7 @@
 
         } catch(e) {
             mostrarToast('Error al procesar la solicitud.', 'error');
+            cargarSolicitudes(); // si falló, restaura el estado real
             console.error(e);
         }
     }
@@ -7531,6 +7580,20 @@
       }
     }
 
+    // Actualiza campana y panel al instante, sin esperar a Supabase
+    function marcarSolicitudResuelta(solicitudId, decision) {
+      const tr = document.querySelector(`#tabla-solicitudes tr[data-id="${solicitudId}"]`);
+      if (tr) {
+        tr.dataset.estatus = decision;
+        const celdaAcciones = tr.querySelector('td:last-child');
+        if (celdaAcciones) {
+          celdaAcciones.innerHTML = '<span class="text-slate-400 text-xs"><i class="fas fa-spinner fa-spin mr-1"></i>Procesando...</span>';
+        }
+      }
+      actualizarBadgeNotif();
+      sincronizarTablaFlotante();
+    }
+
     function actualizarBadgeNotif() {
       const esAdmin = !esEmpleado();
       const btnNotif = document.getElementById('btn-notif-solicitudes');
@@ -7576,8 +7639,6 @@
 
     // ── BITÁCORA: genera filas por día ──
     function generarFilasBitacora() {
-        if (!esEmpleado()) return;
-
         const llegada = document.getElementById('f-llegada').value;
         const salida  = document.getElementById('f-salida').value;
         const bloque  = document.getElementById('bloque-bitacora');
