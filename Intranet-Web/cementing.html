@@ -254,12 +254,38 @@
             margin-bottom: 4px;
         }
 
-        #tabla-bitacora-el tr[data-fila-agregar] {
+            #tabla-bitacora-el tr[data-fila-agregar] {
             display: block;
             border: none;
             background: transparent;
             padding: 2px 0 16px;
         }
+    }
+
+    /* ── Selector de hora 24 hrs ── */
+    .hora24-wrap {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .hora24-wrap select {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 4px;
+        font-size: 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        background: #fff;
+        color: #334155;
+    }
+    .hora24-wrap select:focus {
+        outline: none;
+        box-shadow: 0 0 0 2px #fecaca;
+    }
+    .hora24-wrap select:disabled {
+        background: #f8fafc;
+        color: #cbd5e1;
+        cursor: not-allowed;
     }
   </style>
 </head>
@@ -7637,6 +7663,51 @@
       }
     });
 
+    // ── SELECTOR DE HORA 24 HRS ──
+    // Genera dos <select> (hora 00-23 y minutos 00-59) y un input oculto con el valor "HH:MM".
+    // El input oculto conserva la clase (bit-inicio / bit-termino) para que el resto del código siga funcionando igual.
+    function crearSelectorHora24(clase, valor, deshabilitado) {
+        const [hh, mm] = (valor || '').split(':');
+
+        let opcionesH = '<option value="">--</option>';
+        for (let h = 0; h < 24; h++) {
+            const v = String(h).padStart(2, '0');
+            opcionesH += `<option value="${v}" ${hh === v ? 'selected' : ''}>${v}</option>`;
+        }
+
+        let opcionesM = '<option value="">--</option>';
+        for (let m = 0; m < 60; m++) {
+            const v = String(m).padStart(2, '0');
+            opcionesM += `<option value="${v}" ${mm === v ? 'selected' : ''}>${v}</option>`;
+        }
+
+        return `
+            <div class="hora24-wrap" data-hora24>
+                <select class="h24-h" ${deshabilitado ? 'disabled' : ''}>${opcionesH}</select>
+                <span class="text-slate-400">:</span>
+                <select class="h24-m" ${deshabilitado ? 'disabled' : ''}>${opcionesM}</select>
+                <input type="hidden" class="${clase}" value="${valor || ''}">
+            </div>`;
+    }
+
+    // Mantiene sincronizado el valor oculto cada vez que cambia una hora o minuto
+    function enlazarSelectoresHora24(contenedor) {
+        contenedor.querySelectorAll('[data-hora24]').forEach(wrap => {
+            const selH   = wrap.querySelector('.h24-h');
+            const selM   = wrap.querySelector('.h24-m');
+            const hidden = wrap.querySelector('input[type="hidden"]');
+
+            const actualizar = () => {
+                // Si se elige la hora pero no los minutos, se asume :00
+                if (selH.value && !selM.value) selM.value = '00';
+                if (!selH.value) selM.value = '';
+                hidden.value = (selH.value && selM.value) ? `${selH.value}:${selM.value}` : '';
+            };
+            selH.addEventListener('change', actualizar);
+            selM.addEventListener('change', actualizar);
+        });
+    }
+
     // ── BITÁCORA: genera filas por día ──
     function generarFilasBitacora() {
         const llegada = document.getElementById('f-llegada').value;
@@ -7724,10 +7795,10 @@
         tr.innerHTML = `
             ${celdaFecha}
             <td class="px-4 py-2" data-label="Hora inicio">
-                <input type="time" class="bit-inicio w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-red-200" value="${datos.horaInicio || ''}" ${esSinActividad ? 'disabled' : ''}>
+                ${crearSelectorHora24('bit-inicio', datos.horaInicio, esSinActividad)}
             </td>
             <td class="px-4 py-2" data-label="Hora término">
-                <input type="time" class="bit-termino w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-red-200" value="${datos.horaTermino || ''}" ${esSinActividad ? 'disabled' : ''}>
+                ${crearSelectorHora24('bit-termino', datos.horaTermino, esSinActividad)}
             </td>
             <td class="px-4 py-2" data-label="Observación del día">
                 <input type="text" class="bit-obs w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-red-200" placeholder="¿Qué sucedió este día?" value="${datos.observacion || ''}" ${esSinActividad ? 'disabled' : ''}>
@@ -7740,6 +7811,8 @@
         } else {
             tbody.appendChild(tr);
         }
+
+        enlazarSelectoresHora24(tr);
 
         const chkNA = tr.querySelector('.bit-sin-actividad');
         if (chkNA) {
@@ -7760,10 +7833,13 @@
                     const i = fila.querySelector('.bit-inicio');
                     const t = fila.querySelector('.bit-termino');
                     const o = fila.querySelector('.bit-obs');
-                    if (i) i.disabled = bloqueado;
-                    if (t) t.disabled = bloqueado;
+                    const selects = fila.querySelectorAll('.hora24-wrap select');
+
+                    selects.forEach(s => s.disabled = bloqueado);
                     if (o) o.disabled = bloqueado;
+
                     if (bloqueado) {
+                        selects.forEach(s => s.value = '');
                         if (i) i.value = '';
                         if (t) t.value = '';
                         if (o) o.value = '';
