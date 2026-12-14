@@ -4,14 +4,50 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Completions | In Hole Solutions</title>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Sombras suaves multicapa + Inter como fuente base
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Segoe UI', 'Calibri', 'sans-serif']
+          },
+          boxShadow: {
+            'sm':  '0 1px 2px rgba(15,23,42,0.04), 0 4px 20px -2px rgba(15,23,42,0.05)',
+            'lg':  '0 2px 4px rgba(15,23,42,0.04), 0 12px 32px -4px rgba(15,23,42,0.10)',
+            '2xl': '0 4px 12px -4px rgba(15,23,42,0.08), 0 24px 48px -12px rgba(15,23,42,0.22)'
+          }
+        }
+      }
+    }
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <link rel="icon" href="data:,">
   <style>
-    body { font-family: 'Calibri', 'Candara', 'Segoe UI', 'Optima', sans-serif; }
+    body {
+        font-family: 'Inter', 'Segoe UI', 'Calibri', sans-serif;
+        font-feature-settings: 'cv11', 'ss03';
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Números tabulares: alineación geométrica en contadores, tablas e IDs */
+    .kpi-card, table, .tnum {
+        font-variant-numeric: tabular-nums;
+    }
+    .kpi-card [id^="kpi-"]:not([id$="-sub"]):not([id$="-spark"]) {
+        letter-spacing: -0.02em;
+        font-feature-settings: 'tnum' 1, 'zero' 0;
+    }
     .glass-nav {
         background: rgba(255,255,255,0.97);
         backdrop-filter: blur(16px);
@@ -24,11 +60,52 @@
     .mobile-active { display: block !important; }
 
     /* Pestañas del formulario */
-    .tab-btn.active {
-      border-bottom: 3px solid #e31e24;
-      color: #e31e24;
-      font-weight: 700;
+    .tab-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.375rem 0.75rem 0.375rem 0.375rem;
+        border: 1px solid transparent;
+        border-radius: 9999px;
+        background: transparent;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
+    .tab-btn:hover {
+        background: #f8fafc;
+        color: #475569;
+    }
+    .tab-num {
+        flex-shrink: 0;
+        width: 1.5rem;
+        height: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: #e2e8f0;
+        color: #64748b;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .tab-btn.active {
+        background: #fef2f2;
+        border-color: #fee2e2;
+        color: #dc2626;
+        font-weight: 700;
+    }
+    .tab-btn.active .tab-num {
+        background: #e31e24;
+        color: #ffffff;
+        box-shadow: 0 0 0 3px rgba(227,30,36,0.15);
+    }
+    /* Si no caben los 6 pasos, la barra se desplaza sin mostrar scrollbar */
+    #tabs-pasos { scrollbar-width: none; }
+    #tabs-pasos::-webkit-scrollbar { display: none; }
 
     /* KPI cards */
     .kpi-card {
@@ -39,21 +116,36 @@
         display: flex;
         align-items: center;
         gap: 1rem;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 4px 20px -2px rgba(15,23,42,0.05);
         transition: all 0.3s ease;
     }
     .kpi-card:hover {
-        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+        box-shadow: 0 2px 4px rgba(15,23,42,0.04), 0 12px 32px -4px rgba(15,23,42,0.10);
         transform: translateY(-2px);
     }
-    .kpi-main {
-        background: linear-gradient(135deg, #e31e24 0%, #b91c1c 100%);
-        border: none;
-        box-shadow: 0 8px 24px rgba(227,30,36,0.3);
+    .kpi-card {
+        position: relative;
+        overflow: hidden;
+        padding: 1rem 1.25rem;
     }
-    .kpi-main:hover {
-        box-shadow: 0 12px 32px rgba(227,30,36,0.4);
-        transform: translateY(-3px);
+    .kpi-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 4px;
+        background: var(--kpi-accent, #e31e24);
+    }
+    .kpi-main     { --kpi-accent: #e31e24; }
+    .kpi-proceso  { --kpi-accent: #f59e0b; }
+    .kpi-ok       { --kpi-accent: #22c55e; }
+
+    .kpi-body { flex: 1; min-width: 0; }
+    .kpi-spark {
+        flex-shrink: 0;
+        width: 96px;
+        height: 32px;
+        align-self: flex-end;
+        overflow: visible;
     }
 
     /* Estado badge */
@@ -125,6 +217,357 @@
             height: calc(100vh - 3rem) !important;
         }
     }
+
+    /* ── TARJETAS DE LÍNEA DE PRODUCTO ── */
+
+    /* Estado normal */
+    .linea-card {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        text-align: left;
+        padding: 0.75rem 0.875rem;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.625rem;
+        cursor: pointer;
+        user-select: none;
+        transition: border-color 0.2s ease, background-color 0.2s ease,
+                    box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    /* Hover: borde más oscuro + sombra sutil que eleva la tarjeta */
+    .linea-card:hover {
+        border-color: #cbd5e1;
+        transform: translateY(-1px);
+        box-shadow: 0 1px 2px rgba(15,23,42,0.04),
+                    0 6px 16px -4px rgba(15,23,42,0.10);
+    }
+
+    .linea-card:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(220,38,38,0.20);
+    }
+
+    /* Seleccionado: borde de 2px rojo + fondo con tinte casi imperceptible.
+    El padding se reduce 1px para que la tarjeta no "salte" al engrosar el borde. */
+    .linea-card.selected {
+        border: 2px solid #dc2626;
+        background: #fef2f2;
+        padding: calc(0.75rem - 1px) calc(0.875rem - 1px);
+    }
+    .linea-card.selected:hover {
+        border-color: #dc2626;
+        box-shadow: 0 1px 2px rgba(220,38,38,0.06),
+                    0 6px 16px -4px rgba(220,38,38,0.18);
+    }
+
+    /* Ícono */
+    .linea-card .linea-icono {
+        flex-shrink: 0;
+        width: 2.25rem;
+        height: 2.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.5rem;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 0.9rem;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .linea-card.selected .linea-icono {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    /* Indicador (radio personalizado) */
+    .linea-card .linea-radio {
+        flex-shrink: 0;
+        width: 1.25rem;
+        height: 1.25rem;
+        border: 2px solid #cbd5e1;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .linea-card .linea-radio::after {
+        content: '';
+        width: 0.625rem;
+        height: 0.625rem;
+        border-radius: 50%;
+        background: #dc2626;
+        transform: scale(0);
+        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .linea-card.selected .linea-radio {
+        border-color: #dc2626;
+        box-shadow: 0 0 0 3px rgba(220,38,38,0.15);
+    }
+    .linea-card.selected .linea-radio::after {
+        transform: scale(1);
+    }
+
+    /* ── BOTÓN CONTINUAR (LÍNEA DE PRODUCTO) ── */
+    .btn-continuar-linea {
+        background: #e31e24;
+        color: #ffffff;
+        transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-continuar-linea:hover:not(:disabled) {
+        background: #c81a1f;
+        box-shadow: 0 4px 12px -2px rgba(227,30,36,0.35);
+    }
+    .btn-continuar-linea:disabled {
+        background: #e2e8f0;
+        color: #94a3b8;
+        cursor: not-allowed;
+    }
+
+    /* ── TARJETAS SUAVES DE SUBSECCIÓN ── */
+    .seccion-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+    .seccion-titulo {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #475569;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .seccion-titulo i {
+        color: #e31e24;
+        font-size: 0.8rem;
+    }
+    /* Inputs en blanco puro dentro de las tarjetas */
+    .seccion-card input:not([type="checkbox"]):not([type="radio"]),
+    .seccion-card select,
+    .seccion-card textarea {
+        background-color: #ffffff;
+    }
+
+    /* ── UNIDADES DENTRO DEL CAMPO (INPUT ADD-ONS) ── */
+    .input-unidad {
+        position: relative;
+    }
+    .input-unidad input {
+        padding-right: 4.5rem;
+    }
+    /* Ocultar las flechitas del input numérico para que no choquen con la unidad */
+    .input-unidad input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+    .input-unidad input[type="number"]::-webkit-outer-spin-button,
+    .input-unidad input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    .input-unidad-sufijo {
+        position: absolute;
+        top: 1px;
+        right: 1px;
+        bottom: 1px;
+        display: flex;
+        align-items: center;
+        padding: 0 0.875rem;
+        background: #f1f5f9;
+        border-left: 1px solid #e2e8f0;
+        border-radius: 0 0.6875rem 0.6875rem 0;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 600;
+        pointer-events: none;
+        user-select: none;
+    }
+
+    /* ── PLACEHOLDERS: sugerencias suaves, distinguibles de datos escritos ── */
+    #panel-formulario input::placeholder,
+    #panel-formulario textarea::placeholder {
+        color: #94a3b8;
+        font-weight: 300;
+        font-style: normal;
+        opacity: 1;
+    }
+    /* Si un placeholder no cabe, se corta con "…" en vez de desbordarse */
+    #panel-formulario input {
+        text-overflow: ellipsis;
+    }
+
+    /* ── ORDEN VISUAL UNIFORME ──
+    Si una etiqueta ocupa 2 líneas, los campos de esa fila siguen alineados abajo.
+    Se excluye el contenedor de herramientas, que se genera por JavaScript. */
+    .seccion-card > .grid:not(#dp-herramientas-container) > div {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+    }
+    
+    /* ── LISTA DINÁMICA DE HERRAMIENTAS ── */
+    .herr-fila {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas:
+            "idx  .    del"
+            "nom  nom  nom"
+            "prof prof prof";
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.75rem;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .herr-fila:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+    }
+    @media (min-width: 640px) {
+        .herr-fila {
+            grid-template-columns: auto 1fr 13rem auto;
+            grid-template-areas: "idx nom prof del";
+            align-items: end;
+        }
+        /* centra el círculo con la altura de los campos (42px) */
+        .herr-indice { margin-bottom: 0.4375rem; }
+    }
+    .herr-indice {
+        grid-area: idx;
+        width: 1.75rem;
+        height: 1.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9999px;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        user-select: none;
+    }
+    .herr-nombre { grid-area: nom;  min-width: 0; }
+    .herr-prof   { grid-area: prof; min-width: 0; }
+    .herr-eliminar {
+        grid-area: del;
+        width: 2.625rem;
+        height: 2.625rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #fee2e2;
+        border-radius: 0.75rem;
+        background: #ffffff;
+        color: #ef4444;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .herr-eliminar:hover {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #dc2626;
+    }
+
+    /* Botón "Agregar Herramienta": borde punteado rojo, fondo tenue */
+    .btn-agregar-herr {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        padding: 0.75rem 1rem;
+        background: #fef2f2;
+        border: 2px dashed #fca5a5;
+        border-radius: 0.75rem;
+        color: #dc2626;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .btn-agregar-herr:hover {
+        background: #fee2e2;
+        border-color: #f87171;
+    }
+    /* Ícono SVG dentro de los títulos de tarjeta */
+    .seccion-titulo svg {
+        color: #e31e24;
+        flex-shrink: 0;
+    }
+
+    /* ── CAMPOS DE FECHA CON ÍCONO ── */
+    .campo-fecha {
+        position: relative;
+    }
+    .campo-fecha > i {
+        position: absolute;
+        left: 0.875rem;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 1;
+        color: #94a3b8;
+        font-size: 0.8rem;
+        pointer-events: none;
+    }
+    .campo-fecha input {
+        position: relative;
+        padding-left: 2.5rem;
+    }
+    /* El selector nativo cubre todo el campo: un clic en cualquier parte abre el calendario */
+    .campo-fecha input[type="date"]::-webkit-calendar-picker-indicator {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    /* ── DURACIÓN ESTIMADA (indicador automático) ── */
+    .campo-duracion {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        height: 2.625rem;
+        padding: 0 0.875rem;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        color: #94a3b8;
+        font-size: 0.8rem;
+    }
+    .badge-duracion {
+        padding: 0.125rem 0.625rem;
+        border-radius: 9999px;
+        background: #eff6ff;
+        border: 1px solid #dbeafe;
+        color: #1d4ed8;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    /* Campos bloqueados (ej. Ventana de Bombeo "No aplica") se ven apagados dentro de las tarjetas */
+    .seccion-card input:not([type="checkbox"]):not([type="radio"]):disabled {
+        background-color: #f1f5f9;
+        color: #cbd5e1;
+        cursor: not-allowed;
+    }
+
     /* ── TRACKING BADGES ── */
     .badge-tracking-pendiente  { background:#fef9c3; color:#92400e; border: 1px solid #fde68a; }
     .badge-tracking-aprobado   { background:#dcfce7; color:#15803d; border: 1px solid #86efac; }
@@ -178,7 +621,7 @@
       overflow-y: auto;
       background: white;
       border-radius: 1rem;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+      box-shadow: 0 4px 12px -4px rgba(15,23,42,0.08), 0 24px 48px -12px rgba(15,23,42,0.18);
       border: 1px solid #e2e8f0;
       z-index: 250;
       display: none;
@@ -227,7 +670,7 @@
             border-radius: 14px;
             padding: 14px;
             margin-bottom: 10px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 4px 20px -2px rgba(15,23,42,0.05);
         }
 
         #tabla-bitacora-el td { padding: 0 !important; border: none !important; }
@@ -262,36 +705,128 @@
         }
     }
 
-    /* ── Selector de hora 24 hrs ── */
-    .hora24-wrap {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-    }
-    .hora24-wrap select {
-        flex: 1;
-        min-width: 0;
-        padding: 6px 4px;
+    /* ── Campo de hora 24 hrs con máscara 00:00 ── */
+    .hora-input {
+        width: 100%;
+        padding: 7px 8px;
         font-size: 12px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.04em;
+        text-align: center;
+        color: #334155;
+        background: #fff;
         border: 1px solid #e2e8f0;
         border-radius: 8px;
-        background: #fff;
-        color: #334155;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     }
-    .hora24-wrap select:focus {
+    .hora-input:hover {
+        border-color: #cbd5e1;
+    }
+    .hora-input:focus {
         outline: none;
-        box-shadow: 0 0 0 2px #fecaca;
+        border-color: #fca5a5;
+        box-shadow: 0 0 0 3px rgba(227,30,36,0.12);
     }
-    .hora24-wrap select:disabled {
+    .hora-input:disabled {
         background: #f8fafc;
         color: #cbd5e1;
         cursor: not-allowed;
     }
+    .hora-input.hora-invalida {
+        border-color: #ef4444;
+        background: #fef2f2;
+    }
   </style>
 </head>
 <body class="bg-[#f8fafc] min-h-screen flex flex-col">
-    <!-- HEADER -->
+  <!-- HEADER -->
   <div id="site-header"></div>
+  <!-- Sprite de ilustraciones (reutilizable con <use>) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="ilustracion-torre" viewBox="0 0 240 160">
+      <!-- nubes -->
+      <path d="M22 58 q3-9 12-5 q7-7 14 2 q9-1 7 8 h-34 z" fill="#F1F5F9"/>
+      <path d="M190 34 q3-8 11-4 q6-6 12 2 q8 0 6 7 h-29 z" fill="#F1F5F9"/>
+      <!-- suelo -->
+      <ellipse cx="120" cy="142" rx="104" ry="4" fill="#F1F5F9"/>
+      <line x1="6" y1="140" x2="234" y2="140" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
+      <!-- subestructura -->
+      <g stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round">
+        <line x1="88" y1="100" x2="88" y2="140"/><line x1="152" y1="100" x2="152" y2="140"/>
+      </g>
+      <g stroke="#CBD5E1" stroke-width="1.4" stroke-linecap="round">
+        <line x1="88" y1="104" x2="152" y2="136"/><line x1="152" y1="104" x2="88" y2="136"/>
+        <line x1="88" y1="120" x2="152" y2="120"/>
+      </g>
+      <!-- BOP / cabezal de pozo -->
+      <rect x="112" y="104" width="16" height="9" rx="2" fill="#FEE2E2" stroke="#E31E24" stroke-width="1.6"/>
+      <rect x="114" y="115" width="12" height="7" rx="1.5" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.6"/>
+      <rect x="116" y="124" width="8" height="8" rx="1.5" fill="#fff" stroke="#94A3B8" stroke-width="1.6"/>
+      <line x1="120" y1="132" x2="120" y2="140" stroke="#94A3B8" stroke-width="2"/>
+      <!-- travesaños de la torre -->
+      <g stroke="#CBD5E1" stroke-width="1.5" stroke-linecap="round">
+        <line x1="110.9" y1="34" x2="129.1" y2="34"/><line x1="106.8" y1="50" x2="133.2" y2="50"/>
+        <line x1="102.7" y1="66" x2="137.3" y2="66"/><line x1="98.5" y1="82" x2="141.5" y2="82"/>
+        <line x1="110.9" y1="34" x2="133.2" y2="50"/><line x1="129.1" y1="34" x2="106.8" y2="50"/>
+        <line x1="106.8" y1="50" x2="137.3" y2="66"/><line x1="133.2" y1="50" x2="102.7" y2="66"/>
+        <line x1="102.7" y1="66" x2="141.5" y2="82"/><line x1="137.3" y1="66" x2="98.5" y2="82"/>
+        <line x1="98.5" y1="82" x2="144" y2="92"/><line x1="141.5" y1="82" x2="96" y2="92"/>
+      </g>
+      <g stroke="#94A3B8" stroke-width="2.4" stroke-linecap="round">
+        <line x1="115" y1="18" x2="96" y2="92"/><line x1="125" y1="18" x2="144" y2="92"/>
+      </g>
+      <!-- corona, cable y bloque viajero -->
+      <rect x="111" y="8" width="18" height="10" rx="2" fill="#FEE2E2" stroke="#E31E24" stroke-width="1.8"/>
+      <circle cx="116" cy="13" r="2" fill="#fff" stroke="#E31E24" stroke-width="1.2"/>
+      <circle cx="124" cy="13" r="2" fill="#fff" stroke="#E31E24" stroke-width="1.2"/>
+      <line x1="120" y1="18" x2="120" y2="56" stroke="#E31E24" stroke-width="1.6"/>
+      <rect x="115" y="56" width="10" height="10" rx="2" fill="#E31E24"/>
+      <path d="M120 66 v4 q0 3 -3 3" fill="none" stroke="#E31E24" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="120" y1="73" x2="120" y2="92" stroke="#E31E24" stroke-width="2" stroke-dasharray="4 3">
+        <animate attributeName="stroke-dashoffset" from="14" to="0" dur="1.2s" repeatCount="indefinite"/>
+      </line>
+      <!-- piso de perforación -->
+      <rect x="80" y="92" width="92" height="8" rx="2" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.8"/>
+      <!-- barandales -->
+      <g stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round">
+        <line x1="83" y1="92" x2="83" y2="82"/><line x1="83" y1="82" x2="94" y2="82"/><line x1="88" y1="92" x2="88" y2="82"/>
+        <line x1="169" y1="92" x2="169" y2="82"/><line x1="158" y1="82" x2="169" y2="82"/>
+      </g>
+      <rect x="85" y="86" width="9" height="6" rx="1.5" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.4"/>
+      <!-- cabina -->
+      <rect x="146" y="76" width="18" height="16" rx="2" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.8"/>
+      <line x1="144" y1="76" x2="166" y2="76" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="149" y="80" width="12" height="6" rx="1" fill="#fff" stroke="#E31E24" stroke-width="1.3"/>
+      <line x1="155" y1="80" x2="155" y2="86" stroke="#E31E24" stroke-width="1.1"/>
+      <!-- tanque + tuberías -->
+      <rect x="12" y="116" width="32" height="24" rx="3" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.8"/>
+      <line x1="12" y1="124" x2="44" y2="124" stroke="#CBD5E1" stroke-width="1.5"/>
+      <line x1="12" y1="132" x2="44" y2="132" stroke="#CBD5E1" stroke-width="1.5"/>
+      <path d="M28 116 V102 H40" fill="none" stroke="#94A3B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M44 128 H88" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="62" cy="128" r="3.2" fill="#fff" stroke="#E31E24" stroke-width="1.8"/>
+      <!-- línea de flujo + válvula -->
+      <path d="M152 134 H186" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="168" cy="134" r="3.2" fill="#fff" stroke="#E31E24" stroke-width="1.8"/>
+      <!-- bomba de balancín -->
+      <rect x="192" y="130" width="36" height="10" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.8"/>
+      <path d="M200 130 L210 102 L220 130" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <line x1="206" y1="116" x2="214" y2="116" stroke="#CBD5E1" stroke-width="1.5"/>
+      <line x1="190" y1="96" x2="230" y2="110" stroke="#94A3B8" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M186 90 Q197 90 197 104 L186 102 Z" fill="#FEE2E2" stroke="#E31E24" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="228" cy="116" r="8" fill="#FEE2E2" stroke="#E31E24" stroke-width="1.8"/>
+      <circle cx="228" cy="116" r="2" fill="#E31E24"/>
+      <line x1="228" y1="116" x2="218" y2="130" stroke="#94A3B8" stroke-width="1.6"/>
+      <line x1="188" y1="102" x2="188" y2="134" stroke="#94A3B8" stroke-width="1.6"/>
+      <rect x="185" y="134" width="6" height="6" rx="1" fill="#fff" stroke="#94A3B8" stroke-width="1.5"/>
+      <circle cx="210" cy="102" r="2.6" fill="#fff" stroke="#94A3B8" stroke-width="1.6"/>
+      <!-- acentos -->
+      <path d="M34 34v8M30 38h8" stroke="#FCA5A5" stroke-width="2" stroke-linecap="round"/>
+      <path d="M214 62v6M211 65h6" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="60" cy="48" r="2.5" fill="#FECACA"/><circle cx="178" cy="46" r="2.5" fill="#E2E8F0"/>
+    </symbol>
+  </svg>
   <!-- MAIN -->
   <main class="flex-1 w-full">
     <div class="max-w-[1440px] 3xl:max-w-[1800px] 4xl:max-w-[2400px] mx-auto px-4 sm:px-6 3xl:px-12 py-6 md:py-10
@@ -299,19 +834,23 @@
     <!-- TÍTULO DE PÁGINA -->
     <div class="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 text-xs text-slate-400 mb-2">
-            <a href="dashboard.html" class="text-slate-400 hover:text-[#e31e24] text-sm transition-colors"><i class="fas fa-home"></i></a>
-            <i class="fas fa-chevron-right text-[10px]"></i>
-            <span>Completions</span>
-            <i class="fas fa-chevron-right text-[10px]"></i>
-            <span>Tracking In Hole</span>
-            <i class="fas fa-chevron-right text-[10px]"></i>
-            <span class="text-slate-600 font-semibold">Completions</span>
-            </div>
-            <h2 class="text-2xl font-bold text-slate-800 tracking-tight flex items-center gap-3">
-            <i class="fas fa-oil-well text-[#e31e24]"></i> Completions
+            <!-- Breadcrumbs discretos -->
+            <nav aria-label="Ruta de navegación" class="flex items-center gap-2 text-[11px] mb-2 font-medium">
+                <a href="dashboard.html" class="text-slate-400 hover:text-[#e31e24] transition-colors" title="Inicio"><i class="fas fa-home"></i></a>
+                <i class="fas fa-chevron-right text-[8px] text-slate-300"></i>
+                <span class="text-slate-400">Completions</span>
+                <i class="fas fa-chevron-right text-[8px] text-slate-300"></i>
+                <span class="text-slate-400">Tracking In Hole</span>
+                <i class="fas fa-chevron-right text-[8px] text-slate-300"></i>
+                <span class="text-slate-700 font-semibold">Completions</span>
+            </nav>
+            <h2 class="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl" style="background:#FEF2F2;">
+                    <i class="fas fa-oil-well text-[#e31e24] text-lg"></i>
+                </span>
+                Completions
             </h2>
-            <p class="text-slate-500 mt-1 text-sm">Registro y seguimiento de operaciones.</p>
+            <p class="text-slate-500 mt-1.5 text-sm">Registro y seguimiento de operaciones.</p>
         </div>
         <div class="flex items-center gap-3">
             <!-- Icono notificación solicitudes (solo admin) -->
@@ -319,51 +858,55 @@
                 <i class="fas fa-bell text-amber-500 text-lg"></i>
                 <span id="badge-notif-count" class="hidden">0</span>
             </div>
-            <div class="hidden sm:flex items-center gap-2 bg-green-50 border border-green-100 rounded-xl px-4 py-2">
-                <span class="h-2 w-2 bg-green-400 rounded-full animate-pulse"></span>
-                <span class="text-xs font-bold text-green-600 uppercase tracking-wider">Sistema Activo</span>
+            <div class="hidden sm:flex items-center gap-2 bg-white border border-emerald-200 rounded-full px-4 py-2 shadow-sm">
+                <span class="relative flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                </span>
+                <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Sistema Activo</span>
             </div>
         </div>
     </div>
 
     <!-- KPIs -->
     <div id="kpi-cards-container" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <!-- Total — tarjeta principal en rojo -->
+        <!-- Total -->
         <div class="kpi-card kpi-main group">
-            <div class="bg-white/20 rounded-xl p-3 transition-transform group-hover:scale-110 duration-300">
-            <i class="fas fa-oil-well text-white text-xl"></i>
+            <div class="rounded-xl p-3 transition-transform group-hover:scale-110 duration-300" style="background:#FEF2F2;">
+                <i class="fas fa-oil-well text-xl" style="color:#e31e24;"></i>
             </div>
-            <div>
-            <p class="text-xs text-white/70 uppercase tracking-wider font-semibold">Total Operaciones</p>
-            <p id="kpi-total" class="text-3xl font-black text-white">—</p>
-            <p id="kpi-total-sub" class="text-xs text-white/60 mt-0.5"></p>
+            <div class="kpi-body">
+                <p class="text-xs text-slate-500 uppercase tracking-wider font-semibold">Total Operaciones</p>
+                <p id="kpi-total" class="text-3xl font-extrabold text-slate-800">—</p>
+                <p id="kpi-total-sub" class="text-xs text-slate-400 mt-0.5"></p>
             </div>
+            <svg id="kpi-total-spark" class="kpi-spark" viewBox="0 0 96 32"></svg>
         </div>
         <!-- En Proceso -->
-        <div class="kpi-card group">
+        <div class="kpi-card kpi-proceso group">
             <div class="bg-yellow-50 rounded-xl p-3 transition-transform group-hover:scale-110 duration-300">
-            <i class="fas fa-spinner text-yellow-500 text-xl"></i>
+                <i class="fas fa-spinner text-yellow-500 text-xl"></i>
             </div>
-            <div>
-            <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">En Proceso</p>
-            <p id="kpi-proceso" class="text-3xl font-black text-slate-800">—</p>
-            <p class="text-xs text-slate-300 mt-0.5">operaciones activas</p>
+            <div class="kpi-body">
+                <p class="text-xs text-slate-500 uppercase tracking-wider font-semibold">En Proceso</p>
+                <p id="kpi-proceso" class="text-3xl font-extrabold text-slate-800">—</p>
+                <p class="text-xs text-slate-400 mt-0.5">Operaciones activas</p>
             </div>
+            <svg id="kpi-proceso-spark" class="kpi-spark" viewBox="0 0 96 32"></svg>
         </div>
         <!-- Terminadas -->
-        <div class="kpi-card group">
+        <div class="kpi-card kpi-ok group">
             <div class="bg-green-50 rounded-xl p-3 transition-transform group-hover:scale-110 duration-300">
-            <i class="fas fa-circle-check text-green-500 text-xl"></i>
+                <i class="fas fa-circle-check text-green-500 text-xl"></i>
             </div>
-            <div>
-            <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Terminadas</p>
-            <p id="kpi-terminadas" class="text-3xl font-black text-slate-800">—</p>
-            <p class="text-xs text-slate-300 mt-0.5">con éxito</p>
+            <div class="kpi-body">
+                <p class="text-xs text-slate-500 uppercase tracking-wider font-semibold">Terminadas</p>
+                <p id="kpi-terminadas" class="text-3xl font-extrabold text-slate-800">—</p>
+                <p class="text-xs text-slate-400 mt-0.5">Concluidas</p>
             </div>
+            <svg id="kpi-terminadas-spark" class="kpi-spark" viewBox="0 0 96 32"></svg>
         </div>
     </div>
-
-
 
     <!-- CONTENEDOR UNIFICADO FILTROS + TABLA -->
     <div id="tabla-principal" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
@@ -431,15 +974,13 @@
             </thead>
             <tbody id="tabla-operaciones">
                 <tr id="fila-vacia">
-                <td colspan="6" class="px-6 py-20 text-center">
-                    <div class="flex flex-col items-center gap-3">
-                    <div class="bg-slate-100 rounded-full p-5">
-                        <i class="fas fa-oil-well text-slate-300 text-3xl"></i>
-                    </div>
-                    <p class="text-slate-500 font-semibold">Sin operaciones registradas</p>
-                    <p class="text-slate-400 text-sm">Comienza registrando tu primera operación.</p>
-                    <button onclick="abrirModalLineaProducto()" class="mt-2 bg-[#e31e24] hover:bg-red-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 transition-all">
-                        <i class="fas fa-plus"></i> Registrar Operación
+                <td colspan="6" class="px-6 py-16 text-center">
+                    <div class="flex flex-col items-center gap-2">
+                    <svg class="w-60 h-40 mb-2" viewBox="0 0 240 160" role="img" aria-label="Ilustración de torre de perforación"><use href="#ilustracion-torre"/></svg>
+                    <p class="text-slate-800 font-bold text-base">Sin operaciones registradas</p>
+                    <p class="text-slate-500 text-sm max-w-xs">Aquí aparecerán las operaciones que registres. Comienza con la primera.</p>
+                    <button onclick="abrirModalLineaProducto()" class="mt-4 bg-red-50 hover:bg-red-100 text-[#e31e24] border border-red-200 hover:border-red-300 text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 transition-all">
+                        <i class="fas fa-plus text-[#e31e24]"></i> Registrar primera operación
                     </button>
                     </div>
                 </td>
@@ -462,6 +1003,20 @@
                 </div>
             </div>
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
+                <!-- Búsqueda + filtro de estatus (IDs Generados) -->
+                <div class="relative w-full sm:w-56">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>
+                    <input id="jobids-buscar" type="text" placeholder="Buscar ID, pozo o cliente..."
+                        class="pl-9 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200 w-full bg-white placeholder:text-slate-400">
+                </div>
+                <select id="jobids-estatus"
+                    class="w-full sm:w-auto px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200 text-slate-600 bg-white">
+                    <option value="">Todos los estatus</option>
+                    <option value="En Proceso">En Proceso</option>
+                    <option value="En Revisión">En Revisión</option>
+                    <option value="Aprobado">Aprobado</option>
+                    <option value="Rechazado">Rechazado</option>
+                </select>
                 <button onclick="event.stopPropagation(); abrirPanelSolicitud()" class="w-full sm:w-auto justify-center bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 hover:border-slate-300 text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 transition-all whitespace-nowrap">
                     <i class="fas fa-pen-to-square text-amber-500"></i>
                     Solicitar Cambios
@@ -487,12 +1042,13 @@
                 <tbody id="tabla-jobids">
                     <tr id="fila-vacia-jobids">
                         <td colspan="6" class="px-6 py-16 text-center">
-                            <div class="flex flex-col items-center gap-3">
-                                <div class="bg-slate-100 rounded-full p-5">
-                                    <i class="fas fa-id-badge text-slate-300 text-3xl"></i>
-                                </div>
-                                <p class="text-slate-500 font-semibold">No hay IDs Generados por ahora</p>
-                                <p class="text-slate-400 text-sm">Registra tu primera operación para generar un ID</p>
+                            <div class="flex flex-col items-center gap-2">
+                                <svg class="w-60 h-40 mb-2" viewBox="0 0 240 160" role="img" aria-label="Ilustración de torre de perforación"><use href="#ilustracion-torre"/></svg>
+                                <p class="text-slate-800 font-bold text-base">No hay IDs generados por ahora</p>
+                                <p class="text-slate-500 text-sm max-width">Registra tu primera operación para generar un ID.</p>
+                                <button onclick="abrirModalLineaProducto()" class="mt-4 bg-red-50 hover:bg-red-100 text-[#e31e24] border border-red-200 hover:border-red-300 text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 transition-all">
+                                    <i class="fas fa-plus text-[#e31e24]"></i> Registrar primera operación
+                                </button>
                             </div>
                         </td>
                     </tr>
@@ -502,12 +1058,13 @@
 
         <!-- Vista de tarjetas (solo móvil) -->
         <div id="cards-jobids" class="sm:hidden p-4 space-y-3">
-            <div id="fila-vacia-jobids-movil" class="text-center py-10">
-                <div class="bg-slate-100 rounded-full p-5 inline-flex mb-3">
-                    <i class="fas fa-id-badge text-slate-300 text-3xl"></i>
-                </div>
-                <p class="text-slate-500 font-semibold">No hay IDs Generados por ahora</p>
-                <p class="text-slate-400 text-sm">Registra tu primera operación para generar un ID</p>
+            <div id="fila-vacia-jobids-movil" class="text-center py-10 flex flex-col items-center gap-2">
+                <svg class="w-48 h-32" viewBox="0 0 240 160" role="img" aria-label="Ilustración de torre de perforación"><use href="#ilustracion-torre"/></svg>
+                <p class="text-slate-700 font-bold">No hay IDs generados por ahora</p>
+                <p class="text-slate-500 text-sm">Registra tu primera operación para generar un ID.</p>
+                <button onclick="abrirModalLineaProducto()" class="mt-3 w-full max-w-xs justify-center bg-red-50 hover:bg-red-100 text-[#e31e24] border border-red-200 hover:border-red-300 text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 transition-all">
+                    <i class="fas fa-plus text-[#e31e24]"></i> Registrar primera operación
+                </button>
             </div>
         </div>
     </div>
@@ -611,12 +1168,10 @@
                 <tbody id="tabla-admin">
                     <tr id="fila-vacia-admin">
                         <td colspan="6" class="px-6 py-16 text-center">
-                            <div class="flex flex-col items-center gap-3">
-                                <div class="bg-slate-100 rounded-full p-5">
-                                    <i class="fas fa-oil-well text-slate-300 text-3xl"></i>
-                                </div>
-                                <p class="text-slate-500 font-semibold">No hay operaciones registradas</p>
-                                <p class="text-slate-400 text-sm">Aún no se han registrado operaciones</p>
+                            <div class="flex flex-col items-center gap-2">
+                                <svg class="w-60 h-40 mb-2" viewBox="0 0 240 160" role="img" aria-label="Ilustración de torre de perforación"><use href="#ilustracion-torre"/></svg>
+                                <p class="text-slate-800 font-bold text-base">No hay operaciones registradas</p>
+                                <p class="text-slate-500 text-sm max-w-xs">Aún no se han registrado operaciones.</p>
                             </div>
                         </td>
                     </tr>
@@ -626,12 +1181,10 @@
 
         <!-- Vista de tarjetas (solo móvil) -->
         <div id="cards-admin" class="sm:hidden p-4 space-y-3">
-            <div id="fila-vacia-admin-movil" class="text-center py-10">
-                <div class="bg-slate-100 rounded-full p-5 inline-flex mb-3">
-                    <i class="fas fa-oil-well text-slate-300 text-3xl"></i>
-                </div>
-                <p class="text-slate-500 font-semibold">No hay operaciones registradas</p>
-                <p class="text-slate-400 text-sm">Aún no se han registrado operaciones</p>
+            <div id="fila-vacia-admin-movil" class="text-center py-10 flex flex-col items-center gap-2">
+                <svg class="w-48 h-32" viewBox="0 0 240 160" role="img" aria-label="Ilustración de torre de perforación"><use href="#ilustracion-torre"/></svg>
+                <p class="text-slate-700 font-bold">No hay operaciones registradas</p>
+                <p class="text-slate-500 text-sm">Aún no se han registrado operaciones.</p>
             </div>
         </div>
     </div>
@@ -641,8 +1194,12 @@
         <div class="bg-white rounded-none sm:rounded-3xl shadow-2xl w-full max-w-4xl panel-entrada flex flex-col overflow-hidden" style="height:100vh;" id="panel-formulario-card">
             <!-- Cabecera del panel -->
             <div class="flex items-center justify-between px-4 sm:px-8 py-2 border-b border-slate-100">
-            <div>
+            <div class="flex items-center gap-3 flex-wrap min-w-0">
                 <h3 id="form-titulo" class="text-xl font-bold text-slate-800">Nueva Operación</h3>
+                <span id="form-linea-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 border border-red-100 text-red-600 text-xs font-semibold">
+                    <i class="fas fa-layer-group text-[10px]"></i>
+                    <span id="form-linea-badge-texto"></span>
+                </span>
             </div>
             <button onclick="cerrarFormulario()" class="text-slate-400 hover:text-red-600 transition-colors h-10 w-10 sm:h-9 sm:w-9 rounded-xl border border-slate-200 flex items-center justify-center">
                 <i class="fas fa-times"></i>
@@ -650,24 +1207,24 @@
             </div>
 
             <!-- Pestañas de pasos -->
-            <div class="hidden sm:flex flex-nowrap border-b border-slate-100 px-8 gap-1">
-                <button onclick="irPaso(4)" id="tab-4" class="tab-btn active px-3 py-2 text-xs text-slate-500 whitespace-nowrap transition-all">
-                    1. Datos de Pozo
+            <div id="tabs-pasos" class="hidden sm:flex flex-nowrap items-center gap-1 border-b border-slate-100 px-8 py-2.5 overflow-x-auto">
+                <button onclick="irPaso(4)" id="tab-4" class="tab-btn active">
+                    <span class="tab-num">1</span>Datos de Pozo
                 </button>
-                <button onclick="irPaso(1)" id="tab-1" class="tab-btn px-3 py-2 text-xs text-slate-500 whitespace-nowrap transition-all">
-                    2. Logística y Tiempos
+                <button onclick="irPaso(1)" id="tab-1" class="tab-btn">
+                    <span class="tab-num">2</span>Logística y Tiempos
                 </button>
-                <button onclick="irPaso(3)" id="tab-3" class="tab-btn px-3 py-2 text-xs text-slate-500 whitespace-nowrap transition-all">
-                    3. Datos Técnicos
+                <button onclick="irPaso(3)" id="tab-3" class="tab-btn">
+                    <span class="tab-num">3</span>Datos Técnicos
                 </button>
-                <button onclick="irPaso(2)" id="tab-2" class="tab-btn px-3 py-2 text-xs text-slate-500 whitespace-nowrap transition-all">
-                    4. Inventario
+                <button onclick="irPaso(2)" id="tab-2" class="tab-btn">
+                    <span class="tab-num">4</span>Inventario
                 </button>
-                <button onclick="irPaso(5)" id="tab-5" class="tab-btn px-3 py-2 text-xs text-slate-500 whitespace-nowrap transition-all">
-                    5. Gestión QHSE
+                <button onclick="irPaso(5)" id="tab-5" class="tab-btn">
+                    <span class="tab-num">5</span>Gestión QHSE
                 </button>
-                <button onclick="irPaso(6)" id="tab-6" class="tab-btn px-3 py-2 text-xs text-slate-500 whitespace-nowrap transition-all">
-                    6. Soporte Documental/Operación
+                <button onclick="irPaso(6)" id="tab-6" class="tab-btn">
+                    <span class="tab-num">6</span>Soporte Documental/Operación
                 </button>
             </div>
 
@@ -690,8 +1247,10 @@
             <!-- ══ PASO 1 ══ -->
             <div id="paso-1" class="h-full overflow-y-auto">
 
-                <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-5">Datos de Identificación</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-7">
+                <!-- Tarjeta: Datos de Identificación -->
+                <div class="seccion-card">
+                <p class="seccion-titulo"><i class="fas fa-id-card"></i>Datos de Identificación</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                     <label class="block text-xs font-semibold text-slate-500 mb-1.5">Cliente *</label>
                     <select id="f-cliente" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200 text-slate-700">
@@ -722,26 +1281,53 @@
                 </div>
                 </div>
 
-                <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-5">Fechas de Estancia en Pozo</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-7">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Llegada al Pozo</label>
-                    <input id="f-llegada" type="date" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                </div><!-- /seccion-card identificación -->
+
+                <!-- Tarjeta 1: Cronograma y Fechas Clave -->
+                <div class="seccion-card">
+                <p class="seccion-titulo"><i class="fas fa-calendar-days"></i>Cronograma y Fechas Clave</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Llegada al Pozo</label>
+                        <div class="campo-fecha">
+                            <i class="far fa-calendar"></i>
+                            <input id="f-llegada" type="date" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Salida del Pozo</label>
+                        <div class="campo-fecha">
+                            <i class="far fa-calendar"></i>
+                            <input id="f-salida" type="date" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Duración estimada</label>
+                        <div class="campo-duracion">
+                            <i class="far fa-clock"></i>
+                            <span id="calc-estancia" class="badge-duracion">— días</span>
+                        </div>
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Salida del Pozo</label>
-                    <input id="f-salida" type="date" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
-                </div>
-                </div>
+                </div><!-- /seccion-card cronograma -->
+
+                <!-- Tarjeta 3: Registro de Tiempos y Bitácora -->
+                <div class="seccion-card">
+                <p class="seccion-titulo"><i class="fas fa-stopwatch"></i>Registro de Tiempos y Bitácora</p>
 
                 <!-- ══ BITÁCORA DE ESTANCIA (solo Empleado) ══ -->
-                <div id="bloque-bitacora" class="hidden mt-7">
+                <div id="bloque-bitacora" class="hidden mb-6">
                   <div class="flex items-center justify-between mb-4">
                     <p class="text-xs font-bold uppercase tracking-widest text-slate-400">
                       📓 Bitácora Diaria de Estancia
                     </p>
                     <span id="bitacora-resumen" class="text-xs text-slate-400 bg-slate-100 px-3 py-1 rounded-full"></span>
                   </div>
+
+                  <p class="flex items-center gap-1.5 text-[11px] text-slate-400 mb-2">
+                        <i class="far fa-clock"></i>
+                        Formato de 24 horas: escribe <span class="font-semibold text-slate-500">0830</span> para 08:30 o <span class="font-semibold text-slate-500">1430</span> para 2:30 p. m.
+                    </p>
 
                   <div class="overflow-x-auto rounded-xl border border-slate-200" id="contenedor-tabla-bitacora">
                     <table class="w-full text-xs" id="tabla-bitacora-el">
@@ -761,7 +1347,7 @@
                 </div>
 
                 <!-- VENTANA DE BOMBEO Y KPIs — debajo de la bitácora -->
-                <div class="flex items-center justify-between mb-5 mt-7">
+                <div class="flex items-center justify-between mb-5">
                     <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Ventana de Bombeo</p>
                     <label class="flex items-center gap-2 cursor-pointer select-none">
                         <input type="checkbox" id="f-bombeo-na" class="w-4 h-4 accent-slate-400" onchange="toggleVentanaBombeo(this.checked)">
@@ -781,16 +1367,13 @@
 
                 <!-- KPIs automáticos calculados -->
                 <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                <div class="bg-white rounded-xl p-4 border border-slate-200">
                     <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">⏱️ Duración del Bombeo</p>
                     <p id="calc-bombeo" class="text-lg font-bold text-slate-700">— h — min</p>
                 </div>
-                <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
-                    <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">🚛 Días de Estancia en Pozo</p>
-                    <p id="calc-estancia" class="text-lg font-bold text-slate-700">— días</p>
-                </div>
                 </div>
 
+            </div><!-- /seccion-card tiempos -->
             </div><!-- /paso-1 -->
 
             <!-- ══ PASO 2 ══ -->
@@ -1086,8 +1669,9 @@
             <div id="paso-4" class="hidden h-full overflow-y-auto">
 
                 <!-- Información General -->
-                <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-5">Información General</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-7">
+                <div class="seccion-card">
+                <p class="seccion-titulo"><i class="fas fa-id-card"></i>Identificación y Responsables</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Nombre del Pozo</label>
                         <input id="f-dp-nombre-pozo" type="text" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
@@ -1112,13 +1696,20 @@
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Número de Equipo (Rig)</label>
                         <input id="f-dp-equipo" type="text" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
                     </div>
+                </div>
+                </div><!-- /seccion-card identificación -->
+
+                <!-- Ubicación y Clasificación -->
+                <div class="seccion-card">
+                <p class="seccion-titulo"><i class="fas fa-location-dot"></i>Ubicación y Clasificación</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Ubicación Geográfica</label>
-                        <input id="f-dp-ubicacion-geografica" type="text" placeholder="Ej. Costa Afuera, Tierra" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <input id="f-dp-ubicacion-geografica" type="text" placeholder="Ej. Costa Afuera / Tierra" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Fluido de Producción</label>
-                        <input id="f-dp-fluido-produccion" type="text" placeholder="Ej. Aceite pesado, Ligero, Gas, Vapor, Gas con Petróleo" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <input id="f-dp-fluido-produccion" type="text" placeholder="Ej. Aceite pesado / Ligero / Gas" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Estado</label>
@@ -1130,56 +1721,80 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Localidad</label>
-                        <input id="f-dp-localidad" type="text" placeholder="Ej. Ejido o ranchería, comunidad, Poblado" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <input id="f-dp-localidad" type="text" placeholder="Ej. Ejido / Ranchería / Poblado" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Distrito</label>
-                        <input id="f-dp-distrito" type="text" placeholder="Ej. Villahermosa, Ciudad Del Carmen, Veracruz, Reynosa" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <input id="f-dp-distrito" type="text" placeholder="Ej. Villahermosa / Cd. del Carmen" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Tipo de Campo</label>
-                        <input id="f-dp-tipo-campo" type="text" placeholder="Ej. Exploratorio, Desarrollo, Producción, Abandono" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <input id="f-dp-tipo-campo" type="text" placeholder="Ej. Exploratorio / Desarrollo / Producción" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Tipo de Intervención</label>
-                        <input id="f-dp-tipo-intervencion" type="text" placeholder="Ej. Perforación, Reparación Mayor, Reparación Menor" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <input id="f-dp-tipo-intervencion" type="text" placeholder="Ej. Perforación / Reparación Mayor / Menor" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
                     </div>
                 </div>
 
+                </div><!-- /seccion-card ubicación -->
+
                 <!-- Datos Técnicos del Pozo -->
-                <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-5">Datos Técnicos del Pozo</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-7">
+                <div class="seccion-card">
+                <p class="seccion-titulo"><i class="fas fa-ruler-vertical"></i>Datos Técnicos del Pozo</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Perforación Desarrollada (TD mts)</label>
-                        <input id="f-dp-td" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Perforación Desarrollada (TD)</label>
+                        <div class="input-unidad">
+                            <input id="f-dp-td" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                            <span class="input-unidad-sufijo">mts</span>
+                        </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Perforación Vertical Desarrollada (TVD mts)</label>
-                        <input id="f-dp-tvd" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Perforación Vertical Desarrollada (TVD)</label>
+                        <div class="input-unidad">
+                            <input id="f-dp-tvd" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                            <span class="input-unidad-sufijo">mts</span>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Tipo de Pozo</label>
-                        <input id="f-dp-tipo-pozo" type="text" placeholder="Ej. J, S, Vertical" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <input id="f-dp-tipo-pozo" type="text" placeholder="Ej. Pozo tipo J, S, Vertical" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Ángulo Máximo (°)</label>
-                        <input id="f-dp-angulo-maximo" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Ángulo Máximo</label>
+                        <div class="input-unidad">
+                            <input id="f-dp-angulo-maximo" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                            <span class="input-unidad-sufijo">°</span>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Última BL (TOL)</label>
-                        <input id="f-dp-ultima-bl" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <div class="input-unidad">
+                            <input id="f-dp-ultima-bl" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                            <span class="input-unidad-sufijo">mts</span>
+                        </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Profundidad Zona de Interés (Mts)</label>
-                        <input id="f-dp-profundidad-zona-interes" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Profundidad Zona de Interés</label>
+                        <div class="input-unidad">
+                            <input id="f-dp-profundidad-zona-interes" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                            <span class="input-unidad-sufijo">mts</span>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Temperatura de Fondo</label>
-                        <input id="f-dp-temp-fondo" type="number" step="0.1" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <div class="input-unidad">
+                            <input id="f-dp-temp-fondo" type="number" step="0.1" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                            <span class="input-unidad-sufijo">°C</span>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Temperatura en Superficie</label>
-                        <input id="f-dp-temp-superficie" type="number" step="0.1" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <div class="input-unidad">
+                            <input id="f-dp-temp-superficie" type="number" step="0.1" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                            <span class="input-unidad-sufijo">°C</span>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Tipo de Fluido de Control</label>
@@ -1187,22 +1802,31 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 mb-1.5">Densidad del Fluido de Control</label>
-                        <input id="f-dp-densidad-fluido-control" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <div class="input-unidad">
+                            <input id="f-dp-densidad-fluido-control" type="number" step="0.01" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                            <span class="input-unidad-sufijo">g/cm³</span>
+                        </div>
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Pérdida de Circulación (Mts)</label>
-                        <input id="f-dp-perdida-circulacion" type="number" step="0.01" placeholder="Ej. Nivel del Fluido del pozo" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Pérdida de Circulación</label>
+                        <div class="input-unidad">
+                            <input id="f-dp-perdida-circulacion" type="number" step="0.01" placeholder="Ej. Nivel del fluido del pozo" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                            <span class="input-unidad-sufijo">mts</span>
+                        </div>
                     </div>
                 </div>
+                </div><!-- /seccion-card datos técnicos -->
 
                 <!-- Profundidad de Instalación de Herramientas -->
-                <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-5">Profundidad de Instalación de Herramientas</p>
-                <div id="dp-herramientas-container" class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-3">
+                <div class="seccion-card">
+                <p class="seccion-titulo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Profundidad de Instalación de Herramientas</p>
+                <div id="dp-herramientas-container" class="flex flex-col gap-3">
                     <!-- Las filas de herramientas se generan aquí por JavaScript -->
                 </div>
-                <button type="button" onclick="agregarHerramientaPozo()" class="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-red-600 hover:text-red-700 transition-colors">
-                    <i class="fas fa-plus-circle"></i> Agregar Herramienta
+                <button type="button" onclick="agregarHerramientaPozo()" class="btn-agregar-herr">
+                    <i class="fas fa-plus"></i> Agregar Herramienta
                 </button>
+                </div><!-- /seccion-card herramientas -->
 
             </div><!-- /paso-4 -->
 
@@ -1629,13 +2253,18 @@
 
                 <!-- Footer del panel -->
                 <div class="px-4 sm:px-8 py-4 sm:py-5 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-0">
-                    <button id="btn-anterior" onclick="pasoAnterior()" class="hidden order-3 sm:order-1 w-full sm:w-auto flex items-center justify-center text-slate-500 hover:text-slate-700 text-sm font-semibold px-5 py-3 sm:py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all">
-                        <i class="fas fa-arrow-left mr-2"></i> Anterior
-                    </button>
-                    <div class="hidden sm:block flex-1"></div>
+                    <div id="paso-indicador-wrap" class="hidden sm:flex flex-1 items-center">
+                        <span id="paso-indicador" class="text-sm text-slate-400 font-medium">Paso 1 de 6</span>
+                    </div>
                     <div class="order-1 sm:order-2 w-full sm:w-auto flex flex-col-reverse sm:flex-row gap-3">
+                        <button id="btn-anterior" type="button" onclick="pasoAnterior()" class="hidden w-full sm:w-auto bg-white text-slate-600 hover:bg-slate-50 text-sm font-semibold px-5 py-3 sm:py-2.5 rounded-xl border border-slate-200 transition-all flex items-center justify-center gap-2">
+                            <i class="fas fa-arrow-left text-xs"></i> Anterior
+                        </button>
+                        <button type="button" onclick="cerrarFormulario()" class="w-full sm:w-auto bg-white text-slate-600 hover:bg-slate-50 text-sm font-semibold px-5 py-3 sm:py-2.5 rounded-xl border border-slate-200 transition-all flex items-center justify-center">
+                            Cancelar
+                        </button>
                         <button id="btn-siguiente" onclick="pasoSiguiente()" class="w-full sm:w-auto bg-[#e31e24] hover:bg-red-700 text-white text-sm font-bold px-6 py-3 sm:py-2.5 rounded-xl transition-all flex items-center justify-center gap-2">
-                            <i class="fas fa-arrow-right"></i> Siguiente 
+                            Siguiente <i class="fas fa-arrow-right"></i> 
                         </button>
                         <button id="btn-guardar" onclick="confirmarGuardarOperacion()" class="hidden w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white text-sm font-bold px-6 py-3 sm:py-2.5 rounded-xl transition-all flex items-center justify-center gap-2">
                             <i class="fas fa-floppy-disk"></i> Guardar Borrador
@@ -2162,7 +2791,7 @@
                                     <thead>
                                         <tr style="background:rgba(255,255,255,0.06);">
                                             <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Fecha</th>
-                                            <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Hora Inicio</th>
+                                            <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Hora Inicio (24 h)</th>
                                             <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Hora Término</th>
                                             <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Observación</th>
                                             <th class="px-4 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-400">Estatus</th>
@@ -2418,29 +3047,85 @@
 
         <!-- Modal: Línea de producto -->
         <div id="modal-linea-producto" class="hidden fixed inset-0 z-[350] bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
-            <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-8 flex flex-col gap-6">
-                <div>
-                    <h4 class="text-slate-800 font-bold text-lg">Nueva Operación</h4>
-                    <p class="text-slate-400 text-sm mt-1">Selecciona la línea de producto antes de continuar.</p>
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden">
+
+                <!-- Encabezado -->
+                <div class="flex items-center gap-4 px-6 py-5 border-b border-slate-100">
+                    <div class="w-11 h-11 rounded-full bg-red-50 text-[#e31e24] flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-plus"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-slate-800 font-bold text-base leading-tight">Nueva Operación</h4>
+                        <p class="text-slate-400 text-sm mt-0.5">Selecciona la línea de producto antes de continuar.</p>
+                    </div>
+                    <button type="button" onclick="cerrarModalLineaProducto()" aria-label="Cerrar"
+                            class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all">
+                        <i class="fas fa-xmark"></i>
+                    </button>
                 </div>
-                <div class="flex flex-col gap-2">
+
+                <!-- Cuerpo -->
+                <div class="px-6 py-5 flex flex-col gap-3">
                     <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Línea de producto</label>
-                    <select id="select-linea-producto" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-200">
-                        <option value="">Selecciona una opción...</option>
-                        <option value="Cased Hole Completions">Cased Hole Completions</option>
-                        <option value="Cementing">Cementing</option>
-                        <option value="Flow Control & Gas Lift">Flow Control & Gas Lift</option>
-                        <option value="Servicios">Servicios</option>
-                    </select>
+
+                    <input type="hidden" id="select-linea-producto" value="">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Línea de producto">
+
+                        <button type="button" class="linea-card" role="radio" aria-checked="false"
+                                data-linea="Cased Hole Completions" onclick="seleccionarLineaProducto(this)">
+                            <span class="linea-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L6 21M12 3l6 18M3 21h18M9 12h6M7.5 16.5h9M9 12l7.5 4.5M15 12l-7.5 4.5"/></svg></span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block text-sm font-semibold text-slate-800 leading-tight">Cased Hole Completions</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5 leading-snug">Empacadores, tubería y accesorios de fondo</span>
+                            </span>
+                            <span class="linea-radio"></span>
+                        </button>
+
+                        <button type="button" class="linea-card" role="radio" aria-checked="false"
+                                data-linea="Cementing" onclick="seleccionarLineaProducto(this)">
+                            <span class="linea-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg></span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block text-sm font-semibold text-slate-800 leading-tight">Cementing</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5 leading-snug">Cementación de pozos y tapones</span>
+                            </span>
+                            <span class="linea-radio"></span>
+                        </button>
+
+                        <button type="button" class="linea-card" role="radio" aria-checked="false"
+                                data-linea="Flow Control & Gas Lift" onclick="seleccionarLineaProducto(this)">
+                            <span class="linea-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15h4M18 15h4M6 10l6 5-6 5V10zM18 10l-6 5 6 5V10zM12 15V7M8.5 7h7"/></svg></span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block text-sm font-semibold text-slate-800 leading-tight">Flow Control &amp; Gas Lift</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5 leading-snug">Válvulas, mandriles y levantamientos</span>
+                            </span>
+                            <span class="linea-radio"></span>
+                        </button>
+
+                        <button type="button" class="linea-card" role="radio" aria-checked="false"
+                                data-linea="Servicios" onclick="seleccionarLineaProducto(this)">
+                            <span class="linea-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block text-sm font-semibold text-slate-800 leading-tight">Servicios</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5 leading-snug">Soporte técnico y servicios de campo</span>
+                            </span>
+                            <span class="linea-radio"></span>
+                        </button>
+
+                    </div>
                 </div>
-                <div class="flex gap-3 justify-end">
-                    <button onclick="cerrarModalLineaProducto()" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-500 text-sm font-semibold hover:bg-slate-50 transition-all">
+
+                <!-- Pie -->
+                <div class="flex gap-3 justify-end px-6 py-4 border-t border-slate-100">
+                    <button type="button" onclick="cerrarModalLineaProducto()" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-all">
                         Cancelar
                     </button>
-                    <button onclick="confirmarLineaProducto()" class="px-5 py-2.5 rounded-xl bg-[#e31e24] hover:bg-red-700 text-white text-sm font-bold transition-all">
-                        Continuar
+                    <button type="button" id="btn-continuar-linea" onclick="confirmarLineaProducto()" disabled
+                            class="btn-continuar-linea px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2">
+                        Continuar <i class="fas fa-arrow-right text-xs"></i>
                     </button>
                 </div>
+
             </div>
         </div>
 
@@ -3071,7 +3756,16 @@
         tbody.querySelectorAll('tr:not(#fila-vacia-jobids)').forEach(r => r.remove());
         cards.querySelectorAll('.card-jobid').forEach(c => c.remove());
 
-        const conJobId = datos.filter(op => op.job_id);
+        const textoBusq  = (document.getElementById('jobids-buscar')?.value || '').trim().toLowerCase();
+        const estatusSel = document.getElementById('jobids-estatus')?.value || '';
+
+        const conJobId = datos.filter(op => {
+            if (!op.job_id) return false;
+            const coincideTexto = !textoBusq || [op.job_id, op.nombre_pozo, op.cliente]
+                .some(v => (v || '').toLowerCase().includes(textoBusq));
+            const coincideEstatus = !estatusSel || badgeEstatus(op).texto === estatusSel;
+            return coincideTexto && coincideEstatus;
+        });
 
         if (!conJobId.length) {
             filaVacia.classList.remove('hidden');
@@ -3349,6 +4043,43 @@
         requestAnimationFrame(animar);
     }
 
+    function dibujarSparkline(svgId, datos, color) {
+        const svg = document.getElementById(svgId);
+        if (!svg) return;
+
+        // Operaciones creadas por día, últimos 7 días
+        const dias = 7;
+        const conteo = new Array(dias).fill(0);
+        const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+        datos.forEach(op => {
+            if (!op.created_at) return;
+            const f = new Date(op.created_at); f.setHours(0, 0, 0, 0);
+            const diff = Math.round((hoy - f) / 86400000);
+            if (diff >= 0 && diff < dias) conteo[dias - 1 - diff]++;
+        });
+
+        const W = 96, H = 32, pad = 3;
+        const max = Math.max(...conteo, 1);
+        const pts = conteo.map((v, i) => [
+            (i / (dias - 1)) * W,
+            H - pad - (v / max) * (H - pad * 2)
+        ]);
+        const linea = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+        const area = linea + ` L${W} ${H} L0 ${H} Z`;
+        const gid = svgId + '-grad';
+
+        svg.innerHTML = `
+            <defs>
+                <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="${color}" stop-opacity="0.15"/>
+                    <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+                </linearGradient>
+            </defs>
+            <path d="${area}" fill="url(#${gid})"/>
+            <path d="${linea}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        `;
+    }
+
     function actualizarKPIs(datos) {
         const total      = datos.length;
         const enProceso  = datos.filter(o => !o.finalizada).length;
@@ -3357,6 +4088,11 @@
         contarAnimado('kpi-total', total);
         contarAnimado('kpi-proceso', enProceso, 900);
         contarAnimado('kpi-terminadas', terminadas, 1000);
+
+        // Micro-visualizaciones (últimos 7 días)
+        dibujarSparkline('kpi-total-spark', datos, '#e31e24');
+        dibujarSparkline('kpi-proceso-spark', datos.filter(o => !o.finalizada), '#f59e0b');
+        dibujarSparkline('kpi-terminadas-spark', datos.filter(o => o.finalizada && o.estatus_revision === 'aprobado'), '#22c55e');
 
         // Sub-texto de la tarjeta principal
         const subEl = document.getElementById('kpi-total-sub');
@@ -3389,6 +4125,8 @@
     document.getElementById('filtro-jobid').addEventListener('input', aplicarFiltros);
     document.getElementById('filtro-cliente').addEventListener('change', aplicarFiltros);
     document.getElementById('filtro-estatus').addEventListener('change', aplicarFiltros);
+    document.getElementById('jobids-buscar').addEventListener('input',  () => renderJobIds(operaciones));
+    document.getElementById('jobids-estatus').addEventListener('change', () => renderJobIds(operaciones));
 
     function aplicarFiltros() {
         const jobid   = document.getElementById('filtro-jobid').value.toLowerCase();
@@ -3486,8 +4224,32 @@
     // Modal Línea de Producto
     function abrirModalLineaProducto() {
         document.getElementById('select-linea-producto').value = '';
+        document.getElementById('btn-continuar-linea').disabled = true;
+        document.querySelectorAll('.linea-card').forEach(c => {
+            c.classList.remove('selected');
+            c.setAttribute('aria-checked', 'false');
+        });
         document.getElementById('modal-linea-producto').classList.remove('hidden');
     }
+
+    function seleccionarLineaProducto(btn) {
+        document.querySelectorAll('.linea-card').forEach(c => {
+            c.classList.remove('selected');
+            c.setAttribute('aria-checked', 'false');
+        });
+        btn.classList.add('selected');
+        btn.setAttribute('aria-checked', 'true');
+        document.getElementById('select-linea-producto').value = btn.dataset.linea;
+        document.getElementById('btn-continuar-linea').disabled = false;
+    }
+
+    // Doble clic en una tarjeta: selecciona y continúa directo
+    document.addEventListener('dblclick', function (e) {
+        const card = e.target.closest('.linea-card');
+        if (!card) return;
+        seleccionarLineaProducto(card);
+        confirmarLineaProducto();
+    });
 
     function cerrarModalLineaProducto() {
         document.getElementById('modal-linea-producto').classList.add('hidden');
@@ -3502,6 +4264,15 @@
         lineaProductoSeleccionada = linea;
         cerrarModalLineaProducto();
         mostrarFormulario();
+    }
+
+    // Etiqueta con la línea de producto en la cabecera del formulario
+    function actualizarBadgeLinea(linea) {
+        const badge = document.getElementById('form-linea-badge');
+        const texto = document.getElementById('form-linea-badge-texto');
+        if (!badge || !texto) return;
+        texto.textContent = linea || '';
+        badge.classList.toggle('hidden', !linea);
     }
 
     // ── ABRIR / CERRAR ──
@@ -3536,6 +4307,7 @@
 
             // El catálogo se ajusta a la línea de producto de ESTA operación
             sincronizarCatalogoConLinea(op?.linea_producto);
+            actualizarBadgeLinea(op?.linea_producto);
 
             await cargarHerramientasEnFormulario(id);
             await cargarBitacoraEnFormulario(id);
@@ -3551,6 +4323,7 @@
 
             // El catálogo se ajusta a la línea de producto que se eligió en el modal
             sincronizarCatalogoConLinea(lineaProductoSeleccionada);
+            actualizarBadgeLinea(lineaProductoSeleccionada);
         }
 
         const panel = document.getElementById('panel-formulario');
@@ -3682,6 +4455,8 @@
         if (selMobile) selMobile.value = n;
 
         const idxActual = ORDEN_PASOS.indexOf(n);
+        const lblPaso = document.getElementById('paso-indicador');
+        if (lblPaso) lblPaso.textContent = `Paso ${idxActual + 1} de ${ORDEN_PASOS.length}`;
         document.getElementById('btn-anterior').classList.toggle('hidden', idxActual === 0);
         document.getElementById('btn-siguiente').classList.toggle('hidden', idxActual === ORDEN_PASOS.length - 1);
         document.getElementById('btn-guardar').classList.toggle('hidden', n !== 6);
@@ -4069,34 +4844,40 @@
     function renderHerramientasPozo() {
         const cont = document.getElementById('dp-herramientas-container');
         if (!cont) return;
+
         cont.innerHTML = herramientasPozo.map((h, i) => `
-            <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-3 items-end">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Herramienta ${i + 1}</label>
+            <div class="herr-fila">
+                <span class="herr-indice" title="Herramienta ${i + 1}">#${i + 1}</span>
+
+                <div class="herr-nombre">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Nombre de la Herramienta</label>
                     <input type="text"
                         value="${escaparHtml(h.nombre)}"
                         oninput="actualizarHerramientaPozo(${i}, this.value)"
-                        placeholder="Ej. Mandril SPMO, Packer, Cople Flotador, Zapata, Niple de asiento"
+                        placeholder="Ej. Empacador de producción / Herramienta ${i + 1}"
                         class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Profundidad (m)</label>
-                    <input type="number" min="0" max="1000" step="0.01"
-                        value="${escaparHtml(h.profundidad)}"
-                        oninput="actualizarProfundidadPozo(${i}, this)"
-                        placeholder="0 - 1000"
-                        class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+
+                <div class="herr-prof">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Profundidad de Asentamiento</label>
+                    <div class="input-unidad">
+                        <input type="number" min="0" max="1000" step="0.01"
+                            value="${escaparHtml(h.profundidad)}"
+                            oninput="actualizarProfundidadPozo(${i}, this)"
+                            class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-200">
+                        <span class="input-unidad-sufijo">mts</span>
+                    </div>
                 </div>
-                ${herramientasPozo.length > 1 ? `
-                <button type="button" onclick="eliminarHerramientaPozo(${i})"
-                    class="text-slate-400 hover:text-red-600 transition-colors sm:pb-3"
-                    title="Quitar herramienta">
-                    <i class="fas fa-times-circle"></i>
-                </button>` : '<div class="hidden sm:block w-4"></div>'}
+
+                <button type="button" class="herr-eliminar"
+                    onclick="eliminarHerramientaPozo(${i})"
+                    title="Quitar herramienta" aria-label="Quitar herramienta ${i + 1}">
+                    <i class="fas fa-trash-can"></i>
+                </button>
             </div>
         `).join('');
     }
-
+    
     function agregarHerramientaPozo() {
         herramientasPozo.push({ nombre: '', profundidad: '' });
         renderHerramientasPozo();
@@ -4105,8 +4886,12 @@
     }
 
     function eliminarHerramientaPozo(index) {
-        if (herramientasPozo.length <= 1) return;
-        herramientasPozo.splice(index, 1);
+        if (herramientasPozo.length <= 1) {
+            // Última fila: se limpia en lugar de borrarse
+            herramientasPozo = [{ nombre: '', profundidad: '' }];
+        } else {
+            herramientasPozo.splice(index, 1);
+        }
         renderHerramientasPozo();
     }
 
@@ -7663,50 +8448,62 @@
       }
     });
 
-    // ── SELECTOR DE HORA 24 HRS ──
-    // Genera dos <select> (hora 00-23 y minutos 00-59) y un input oculto con el valor "HH:MM".
-    // El input oculto conserva la clase (bit-inicio / bit-termino) para que el resto del código siga funcionando igual.
+    // ── CAMPO DE HORA 24 HRS (máscara 00:00) ──
+    // Mantiene el nombre crearSelectorHora24 para no tocar a quien la llama.
+    // El input lleva directamente la clase bit-inicio / bit-termino, así que el guardado
+    // y la carga siguen leyendo/escribiendo "HH:MM" igual que antes.
     function crearSelectorHora24(clase, valor, deshabilitado) {
-        const [hh, mm] = (valor || '').split(':');
-
-        let opcionesH = '<option value="">--</option>';
-        for (let h = 0; h < 24; h++) {
-            const v = String(h).padStart(2, '0');
-            opcionesH += `<option value="${v}" ${hh === v ? 'selected' : ''}>${v}</option>`;
-        }
-
-        let opcionesM = '<option value="">--</option>';
-        for (let m = 0; m < 60; m++) {
-            const v = String(m).padStart(2, '0');
-            opcionesM += `<option value="${v}" ${mm === v ? 'selected' : ''}>${v}</option>`;
-        }
-
-        return `
-            <div class="hora24-wrap" data-hora24>
-                <select class="h24-h" ${deshabilitado ? 'disabled' : ''}>${opcionesH}</select>
-                <span class="text-slate-400">:</span>
-                <select class="h24-m" ${deshabilitado ? 'disabled' : ''}>${opcionesM}</select>
-                <input type="hidden" class="${clase}" value="${valor || ''}">
-            </div>`;
+        return `<input type="text" inputmode="numeric" maxlength="5" autocomplete="off"
+            class="${clase} bit-hora hora-input" placeholder="00:00"
+            value="${valor || ''}" ${deshabilitado ? 'disabled' : ''}
+            aria-label="Hora (24 hrs)">`;
     }
 
-    // Mantiene sincronizado el valor oculto cada vez que cambia una hora o minuto
-    function enlazarSelectoresHora24(contenedor) {
-        contenedor.querySelectorAll('[data-hora24]').forEach(wrap => {
-            const selH   = wrap.querySelector('.h24-h');
-            const selM   = wrap.querySelector('.h24-m');
-            const hidden = wrap.querySelector('input[type="hidden"]');
-
-            const actualizar = () => {
-                // Si se elige la hora pero no los minutos, se asume :00
-                if (selH.value && !selM.value) selM.value = '00';
-                if (!selH.value) selM.value = '';
-                hidden.value = (selH.value && selM.value) ? `${selH.value}:${selM.value}` : '';
-            };
-            selH.addEventListener('change', actualizar);
-            selM.addEventListener('change', actualizar);
-        });
+    // Mientras escribe: deja solo dígitos y pone los ":" solos (0830 → 08:30)
+    function formatearHora24(texto) {
+        const d = (texto || '').replace(/\D/g, '').slice(0, 4);
+        return d.length <= 2 ? d : d.slice(0, 2) + ':' + d.slice(2);
     }
+
+    // Al salir del campo: devuelve "HH:MM" válido, o '' si no lo es
+    //   "8" → 08:00 · "14" → 14:00 · "830" → 08:30 · "0830" → 08:30
+    function normalizarHora24(texto) {
+        const d = (texto || '').replace(/\D/g, '');
+        if (!d) return '';
+        let h, m;
+        if (d.length <= 2)      { h = d;            m = '00'; }
+        else if (d.length === 3){ h = d.slice(0, 1); m = d.slice(1); }
+        else                    { h = d.slice(0, 2); m = d.slice(2, 4); }
+        if (parseInt(h, 10) > 23 || parseInt(m, 10) > 59) return '';
+        return `${h.padStart(2, '0')}:${m.padStart(2, '0')}`;
+    }
+
+    // Un solo grupo de listeners para TODAS las filas (también las que se crean después)
+    document.addEventListener('input', function (e) {
+        const el = e.target;
+        if (!el.classList || !el.classList.contains('bit-hora')) return;
+        el.value = formatearHora24(el.value);
+        el.classList.remove('hora-invalida');
+    });
+
+    document.addEventListener('focusin', function (e) {
+        const el = e.target;
+        if (el.classList && el.classList.contains('bit-hora')) el.select();
+    });
+
+    document.addEventListener('focusout', function (e) {
+        const el = e.target;
+        if (!el.classList || !el.classList.contains('bit-hora') || !el.value) return;
+        const valida = normalizarHora24(el.value);
+        if (valida) {
+            el.value = valida;
+        } else {
+            // Hora imposible (ej. 25:70): se borra y se marca en rojo un momento
+            el.value = '';
+            el.classList.add('hora-invalida');
+            setTimeout(() => el.classList.remove('hora-invalida'), 1500);
+        }
+    });
 
     // ── BITÁCORA: genera filas por día ──
     function generarFilasBitacora() {
@@ -7812,8 +8609,6 @@
             tbody.appendChild(tr);
         }
 
-        enlazarSelectoresHora24(tr);
-
         const chkNA = tr.querySelector('.bit-sin-actividad');
         if (chkNA) {
             const bloquearBotonAgregar = (bloqueado) => {
@@ -7833,7 +8628,7 @@
                     const i = fila.querySelector('.bit-inicio');
                     const t = fila.querySelector('.bit-termino');
                     const o = fila.querySelector('.bit-obs');
-                    const selects = fila.querySelectorAll('.hora24-wrap select');
+                    const selects = fila.querySelectorAll('.bit-hora');
 
                     selects.forEach(s => s.disabled = bloqueado);
                     if (o) o.disabled = bloqueado;

@@ -1,5 +1,30 @@
 <!-- ── HEADER ── -->
-<header class="bg-white border-b border-slate-200 fixed top-0 left-0 right-0 z-[80] glass-nav">
+
+<style>
+  header.glass-nav { background: rgba(15, 23, 42, 0.97); }
+  /* Píldora roja para la sección activa del nav */
+  #mobile-nav .nav-activo {
+    position: relative;
+    isolation: isolate;
+    color: #fff !important;
+  }
+  #mobile-nav .nav-activo::before {
+    content: '';
+    position: absolute;
+    inset: 4px 8px;
+    z-index: -1;
+    background: linear-gradient(135deg, #e31e24 0%, #c81a20 100%);
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(227, 30, 36, 0.45);
+  }
+  #mobile-nav .nav-activo:hover { background: transparent !important; }
+
+  @media (min-width: 1024px) {
+    #mobile-nav .nav-activo::before { inset: 10px 0; }
+  }
+</style>
+
+<header class="bg-[#0F172A] border-b border-white/10 fixed top-0 left-0 right-0 z-[80] glass-nav">
   <!--
     Alturas por breakpoint:
     móvil  (< sm  / < 640px)  : h-14  = 56px
@@ -15,11 +40,11 @@
 
     <!-- ── Logo + título ── -->
     <div class="flex items-center gap-3 sm:gap-4 cursor-pointer" onclick="window.location.href='dashboard.html'">
-      <img src="../assets/images/logo/logo-dark.svg"
+      <img src="../assets/images/logo/logo-light.svg"
            alt="In Hole Solutions"
            class="h-7 sm:h-9 md:h-10 3xl:h-12 w-auto">
-      <div class="hidden sm:block h-6 w-[1px] bg-slate-200"></div>
-      <span class="hidden sm:block text-slate-500 font-medium
+      <div class="hidden sm:block h-6 w-[1px] bg-white/15"></div>
+      <span class="hidden sm:block text-slate-400 font-medium
                    text-[10px] md:text-xs 3xl:text-sm
                    tracking-wide uppercase">
         Intranet Corporativa
@@ -31,40 +56,40 @@
 
       <!-- Bienvenida: visible sm+ -->
       <div class="text-right hidden sm:block cursor-pointer group" onclick="abrirMiPerfil()">
-        <p id="user-welcome" class="text-slate-800 font-semibold text-xs md:text-sm tracking-tight group-hover:text-[#e31e24] transition-colors">Cargando...</p>
+        <p id="user-welcome" class="text-white font-semibold text-xs md:text-sm tracking-tight group-hover:text-red-400 transition-colors">Cargando...</p>
         <p id="user-rol-label" class="text-slate-400 text-[10px] font-medium uppercase tracking-widest mt-0.5">Miembro del Equipo</p>
       </div>
 
       <!-- Botón Mis Insignias -->
       <a href="perfil.html" title="Mis Insignias"
-         class="bg-slate-50 hover:bg-red-50
-                text-slate-400 hover:text-[#e31e24]
+         class="bg-white/5 hover:bg-white/10
+                text-slate-300 hover:text-white
                 h-9 w-9 sm:h-10 sm:w-10
-                rounded-xl border border-slate-200
-                transition-all flex items-center justify-center shadow-sm">
+                rounded-xl border border-white/10
+                transition-all flex items-center justify-center">
         <i class="fas fa-medal text-sm"></i>
       </a>
 
       <!-- Botón hamburguesa (solo < lg) -->
       <button onclick="toggleMenu('mobile-nav')"
-              class="lg:hidden bg-slate-50 text-slate-600
+              class="lg:hidden bg-white/5 text-slate-300
                      h-9 w-9 sm:h-10 sm:w-10
-                     rounded-xl border border-slate-200
+                     rounded-xl border border-white/10
                      flex items-center justify-center
-                     transition-colors hover:bg-slate-100">
+                     transition-colors hover:bg-white/10 hover:text-white">
         <i class="fas fa-bars text-sm"></i>
       </button>
 
       <!-- Notificaciones -->
       <div class="relative">
         <button onclick="toggleNotificaciones()" id="btn-notificaciones"
-                class="bg-slate-50 hover:bg-red-50
-                       text-slate-400 hover:text-[#e31e24]
+                class="bg-white/5 hover:bg-white/10
+                       text-slate-300 hover:text-white
                        h-9 w-9 sm:h-10 sm:w-10
-                       rounded-xl border border-slate-200
-                       transition-all flex items-center justify-center shadow-sm relative">
+                       rounded-xl border border-white/10
+                       transition-all flex items-center justify-center relative">
           <i class="fas fa-bell text-sm"></i>
-          <span id="badge-notificaciones" class="hidden absolute -top-1.5 -right-1.5 bg-[#e31e24] text-white text-[9px] font-bold w-[18px] h-[18px] min-w-[18px] rounded-full flex items-center justify-center border-2 border-white">0</span>
+          <span id="badge-notificaciones" class="hidden absolute -top-1.5 -right-1.5 bg-[#e31e24] text-white text-[9px] font-bold w-[18px] h-[18px] min-w-[18px] rounded-full flex items-center justify-center border-2 border-[#0F172A]">0</span>
         </button>
 
         <div id="panel-notificaciones" class="hidden absolute right-0 top-12 w-80 max-h-96 overflow-y-auto bg-white rounded-2xl shadow-2xl border border-slate-100 z-[200]">
@@ -80,11 +105,11 @@
 
       <!-- Botón cerrar sesión -->
       <button onclick="cerrarSesion()"
-              class="bg-slate-50 hover:bg-red-50
-                     text-slate-400 hover:text-red-600
+              class="bg-white/5 hover:bg-red-500/15
+                     text-slate-300 hover:text-red-400
                      h-9 w-9 sm:h-10 sm:w-10
-                     rounded-xl border border-slate-200
-                     transition-all flex items-center justify-center shadow-sm">
+                     rounded-xl border border-white/10
+                     transition-all flex items-center justify-center">
         <i class="fas fa-sign-out-alt text-sm"></i>
       </button>
     </div>
@@ -99,7 +124,7 @@
   3xl+   : top-20 (80px)
 -->
 <nav id="mobile-nav"
-     class="hidden lg:block bg-red-700 shadow-lg
+     class="hidden lg:block bg-[#0F172A] border-b border-white/5 shadow-lg
             fixed top-14 sm:top-16 3xl:top-20
             left-0 right-0 z-[70]
             transition-all duration-200">
@@ -117,11 +142,11 @@
       <a href="dashboard.html" id="nav-inicio"
          class="relative px-4 sm:px-5 py-3 lg:py-0 lg:h-full
                 text-[11px] md:text-xs font-bold
-                text-white/90 hover:text-white
+                text-slate-300 hover:text-white
                 lg:hover:bg-white/10
                 uppercase tracking-widest
                 flex items-center justify-start lg:justify-center
-                border-b border-red-600 lg:border-none
+                border-b border-white/5 lg:border-none
                 transition-colors">
         Inicio
         <span class="nav-indicator hidden absolute left-4 right-4 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 -bottom-[1px] lg:bottom-0 h-[2px] lg:h-[3px] bg-white rounded-full"></span>
@@ -130,11 +155,11 @@
       <a href="politicas.html" id="nav-politicas"
          class="relative px-4 sm:px-5 py-3 lg:py-0 lg:h-full
                 text-[11px] md:text-xs font-bold
-                text-white/90 hover:text-white
+                text-slate-300 hover:text-white
                 lg:hover:bg-white/10
                 uppercase tracking-widest
                 flex items-center justify-start lg:justify-center
-                border-b border-red-600 lg:border-none
+                border-b border-white/5 lg:border-none
                 transition-colors">
         Políticas
         <span class="nav-indicator hidden absolute left-4 right-4 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 -bottom-[1px] lg:bottom-0 h-[2px] lg:h-[3px] bg-white rounded-full"></span>
@@ -143,11 +168,11 @@
       <a href="alertas-qhse.html" id="nav-alertas"
          class="relative px-4 sm:px-5 py-3 lg:py-0 lg:h-full
                 text-[11px] md:text-xs font-bold
-                text-white/90 hover:text-white
+                text-slate-300 hover:text-white
                 lg:hover:bg-white/10
                 uppercase tracking-widest
                 flex items-center justify-start lg:justify-center
-                border-b border-red-600 lg:border-none
+                border-b border-white/5 lg:border-none
                 transition-colors">
         Alertas QHSE
         <span class="nav-indicator hidden absolute left-4 right-4 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 -bottom-[1px] lg:bottom-0 h-[2px] lg:h-[3px] bg-white rounded-full"></span>
@@ -156,11 +181,11 @@
       <a href="mantto.html" id="nav-mantto"
          class="relative px-4 sm:px-5 py-3 lg:py-0 lg:h-full
                 text-[11px] md:text-xs font-bold
-                text-white/90 hover:text-white
+                text-slate-300 hover:text-white
                 lg:hover:bg-white/10
                 uppercase tracking-widest
                 flex items-center justify-start lg:justify-center
-                border-b border-red-600 lg:border-none
+                border-b border-white/5 lg:border-none
                 transition-colors">
         Mantenimiento
         <span class="nav-indicator hidden absolute left-4 right-4 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 -bottom-[1px] lg:bottom-0 h-[2px] lg:h-[3px] bg-white rounded-full"></span>
@@ -169,14 +194,14 @@
       <!-- Dropdown Completions -->
       <div class="relative dropdown lg:h-full flex flex-col lg:flex-row lg:items-center w-full lg:w-auto">
 
-        <button onclick="toggleSubmenu(this); event.stopPropagation();"
+        <button id="nav-completions" onclick="toggleSubmenu(this); event.stopPropagation();"
                 class="w-full lg:w-auto px-4 sm:px-5 py-3 lg:py-0 lg:h-full
                        text-[11px] md:text-xs font-bold
-                       text-white/90 hover:text-white
+                       text-slate-300 hover:text-white
                        lg:hover:bg-white/10
                        transition-all uppercase tracking-widest
                        flex items-center justify-between lg:justify-center gap-2">
-          Completions
+          Completions 
           <i class="fas fa-chevron-down text-[9px] opacity-70 transition-transform duration-200"></i>
         </button>
 
@@ -236,7 +261,7 @@
         <button onclick="toggleSubmenu(this); event.stopPropagation();"
                 class="w-full lg:w-auto px-4 sm:px-5 py-3 lg:py-0 lg:h-full
                        text-[11px] md:text-xs font-bold
-                       text-white/90 hover:text-white
+                       text-slate-300 hover:text-white
                        lg:hover:bg-white/10
                        transition-all uppercase tracking-widest
                        flex items-center justify-between lg:justify-center gap-2">
@@ -276,25 +301,20 @@
 </nav>
 
 <script>
-  // Resalta el link de la sección activa en el nav
+  // Resalta el link de la sección activa en el nav (píldora roja)
   (function marcarPaginaActiva() {
     const pagina = window.location.pathname.split('/').pop();
     const mapa = {
-      'dashboard.html': 'nav-inicio',
-      'politicas.html': 'nav-politicas',
-      'alertas-qhse.html': 'nav-alertas',
-      'mantto.html': 'nav-mantto',
-      'forecast.html': 'nav-ingenieria-wrapper',
-      'fichas_tecnicas.html': 'nav-ingenieria-wrapper'
+      'dashboard.html': '#nav-inicio',
+      'politicas.html': '#nav-politicas',
+      'alertas-qhse.html': '#nav-alertas',
+      'mantto.html': '#nav-mantto',
+      'cementing.html': '#nav-completions',
+      'forecast.html': '#nav-ingenieria-wrapper > button',
+      'fichas_tecnicas.html': '#nav-ingenieria-wrapper > button'
     };
-    const idActivo = mapa[pagina];
-    if (idActivo) {
-      const link = document.getElementById(idActivo);
-      if (link) {
-        link.classList.add('text-white');
-        link.querySelector('.nav-indicator')?.classList.remove('hidden');
-      }
-    }
+    const selector = mapa[pagina];
+    if (selector) document.querySelector(selector)?.classList.add('nav-activo');
   })();
 
   // Abre/cierra el menú móvil
