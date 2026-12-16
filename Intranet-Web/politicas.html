@@ -359,12 +359,6 @@
       'sb_publishable_S5G17esnd47Gw9hO3rTfbA_cTxVtG-P'
     );
 
-    fetch('header.html')
-      .then(r => r.text())
-      .then(html => {
-        document.getElementById('site-header').innerHTML = html;
-      });
-
     fetch('footer.html')
       .then(r => r.text())
       .then(html => {
@@ -434,11 +428,25 @@
       return 'Buenas noches';
     }
 
+    function insertarHTMLConScripts(contenedorId, html) {
+      const contenedor = document.getElementById(contenedorId);
+      contenedor.innerHTML = html;
+      contenedor.querySelectorAll('script').forEach(scriptViejo => {
+        const scriptNuevo = document.createElement('script');
+        if (scriptViejo.src) {
+          scriptNuevo.src = scriptViejo.src;
+        } else {
+          scriptNuevo.textContent = scriptViejo.textContent;
+        }
+        scriptViejo.replaceWith(scriptNuevo);
+      });
+    }
+
     async function init() {
       // Cargar header
       const res = await fetch('header.html');
       const html = await res.text();
-      document.getElementById('site-header').innerHTML = html;
+      insertarHTMLConScripts('site-header', html);
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (!session) { window.location.href = 'intranet-login.html'; return; }
       iniciarLatido(session.user.id);

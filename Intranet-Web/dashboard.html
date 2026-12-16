@@ -1274,8 +1274,8 @@
 
       if (perfil) {
         // Saludo con nombre
-        document.getElementById('user-welcome').innerHTML =
-          `${obtenerSaludo()}, <span class="text-[#e31e24]">${perfil.nombre_completo}</span>`;
+        document.getElementById('user-welcome').textContent =
+          `${obtenerSaludo()}, ${perfil.nombre_completo}`;
         
         const rolLabel = document.getElementById('user-rol-label');
         if (rolLabel) rolLabel.innerText = `Miembro del Equipo`;
