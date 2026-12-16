@@ -289,6 +289,61 @@
     </div>
   </div>
 
+  <!-- Modal para editar extintor -->
+    <div id="modal-editar-extintor" class="hidden fixed left-0 right-0 bottom-0 top-[110px] bg-black/60 z-[60] flex items-center justify-center p-6">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 md:p-8 max-h-[calc(100vh-150px)] overflow-y-auto">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-10 h-10 rounded-xl bg-[#e31e24]/10 flex items-center justify-center flex-shrink-0">
+          <i class="fas fa-pen text-[#e31e24]"></i>
+        </div>
+        <div>
+          <h4 class="font-bold text-slate-800">Editar Extintor</h4>
+          <p class="text-xs text-slate-500" id="editar-codigo-label"></p>
+        </div>
+      </div>
+
+      <input type="hidden" id="editar-id">
+
+      <div class="grid grid-cols-1 gap-4">
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Código</label>
+          <input id="editar-codigo" type="text"
+            class="w-full border border-slate-200 rounded-lg text-sm px-3 py-2.5 mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Ubicación</label>
+          <input id="editar-ubicacion" type="text"
+            class="w-full border border-slate-200 rounded-lg text-sm px-3 py-2.5 mt-1">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Agente extinguidor</label>
+          <select id="editar-agente" class="w-full border border-slate-200 rounded-lg text-sm px-3 py-2.5 mt-1">
+            <option value="CO2">CO2</option>
+            <option value="PQS">PQS</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Fecha de recarga</label>
+          <input id="editar-fecha" type="date"
+            class="w-full border border-slate-200 rounded-lg text-sm px-3 py-2.5 mt-1">
+          <p class="text-[11px] text-slate-400 mt-1">La próxima fecha se recalcula automáticamente (+1 año).</p>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-500">Estado por mes (<span id="editar-anio-label"></span>)</label>
+          <div id="editar-meses" class="grid grid-cols-4 gap-2 mt-2"></div>
+          <p class="text-[11px] text-slate-400 mt-1">Verde = Inspección · Rosa = Mantenimiento · Azul = Nuevo</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 mt-6">
+        <button onclick="cerrarModalEditar()"
+          class="text-slate-500 font-semibold text-sm px-4 py-2">Cancelar</button>
+        <button onclick="guardarEdicionExtintor()"
+          class="bg-[#e31e24] hover:bg-red-700 text-white font-bold text-sm px-6 py-2.5 rounded-xl">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal para ver imagen en grande -->
   <div id="modal-imagen" class="hidden fixed left-0 right-0 bottom-0 top-[110px] bg-black/80 z-50 flex items-center justify-center p-6" onclick="cerrarModalImagen(event)">
     <div class="relative max-w-3xl w-full">
@@ -558,14 +613,15 @@
         };
       }
 
-      // Caso B: año = cuando se hizo la recarga vigente (ya pasó, cerrado)
+      // Caso B: año = cuando se hizo la recarga vigente
+      // Si ese año todavía no termina, la fila es editable; si ya terminó, queda cerrada
       if (anio === anioFechaRecarga) {
         return {
           fechaRecarga: ext.fecha_recarga,
           proximaFecha: ext.proxima_fecha,
-          estados_meses: {},
+          estados_meses: anioYaTermino ? {} : (ext.estados_meses || {}),
           mesResaltado: { mes: mesDe(ext.fecha_recarga), tipo: 'recarga' },
-          esVistaActual: false
+          esVistaActual: !anioYaTermino
         };
       }
 
@@ -643,17 +699,17 @@
           }
 
           const color = COLOR_ESTADO[estado];
-          const clickable = vista.esVistaActual ? `onclick="abrirPanelEstado(event, this)"` : '';
+          const clickable = '';
           celdasMeses += `
             <td class="border-l border-slate-100 p-0 text-center">
               <div
-                class="w-full h-10 ${vista.esVistaActual ? 'cursor-pointer hover:opacity-70 transition-opacity' : 'cursor-default'} ''}"
+                class="w-full h-10 cursor-default"
                 style="background-color:${color};"
                 data-id="${ext.id}"
                 data-mes="${mes}"
                 data-historial-id="${vista.historialId || ''}"
                 ${clickable}
-                title="${vista.esVistaActual ? 'Clic para cambiar estado' : 'Año cerrado (solo lectura)'}"
+                title="Solo lectura. Usa Editar para modificar."
               ></div>
             </td>`;
         });
@@ -666,15 +722,13 @@
           <td class="border-l border-slate-100 px-2 py-2.5 text-xs font-bold text-slate-800 text-center">
             <div class="flex flex-col items-center gap-1">
               <span>${ext.codigo}</span>
-              ${vista.esVistaActual ? `
-                <button
-                  onclick="resetearFilaExtintor('${ext.id}')"
-                  class="text-[9px] text-slate-400 font-semibold hover:text-[#e31e24] hover:underline leading-tight"
-                  title="Reiniciar estados de los meses de esta fila"
-                >
-                  <i class="fas fa-rotate-left"></i> Reset
-                </button>
-              ` : `<span class="text-[9px] text-slate-300">Cerrado</span>`}
+              <button
+                onclick="abrirModalEditar('${ext.id}')"
+                class="text-[9px] text-slate-400 font-semibold hover:text-[#e31e24] hover:underline leading-tight"
+                title="Editar datos del extintor"
+              >
+                <i class="fas fa-pen"></i> Editar
+              </button>
             </div>
           </td>
           <td class="border-l border-slate-100 px-2 py-2.5 text-xs text-slate-700">${ext.ubicacion}</td>
@@ -698,35 +752,10 @@
             </div>
           </td>
           <td class="border-l border-slate-100 px-1 py-2 text-center">
-            ${vista.esVistaActual ? `
-              <select
-                class="border border-slate-200 rounded-lg text-[11px] px-1 py-1 bg-white w-full"
-                data-id="${ext.id}"
-                onchange="cambiarAgente(this)"
-              >
-                <option value="CO2" ${ext.agente === 'CO2' ? 'selected' : ''}>CO2</option>
-                <option value="PQS" ${ext.agente === 'PQS' ? 'selected' : ''}>PQS</option>
-              </select>
-            ` : `<span class="text-[11px] text-slate-500">${ext.agente || '—'}</span>`}
+            <span class="text-[11px] text-slate-600 font-medium">${ext.agente || '—'}</span>
           </td>
           <td class="border-l border-slate-100 px-1 py-2 text-center">
-            ${vista.esVistaActual ? `
-              <input
-                type="date"
-                class="border border-slate-200 rounded-lg text-[10px] px-1 py-1 w-full"
-                value="${vista.fechaRecarga || ''}"
-                data-id="${ext.id}"
-                onchange="cambiarFechaRecarga(this)"
-              >
-            ` : vista.esVacia ? `
-              <input
-                type="date"
-                class="border border-slate-200 rounded-lg text-[10px] px-1 py-1 w-full"
-                value=""
-                data-id="${ext.id}"
-                onchange="guardarRecargaVacia(this)"
-              >
-            ` : `<span class="text-[10px] text-slate-500">${formatearFecha(vista.fechaRecarga)}</span>`}
+            <span class="text-[10px] text-slate-600">${formatearFecha(vista.fechaRecarga)}</span>
           </td>
           <td class="border-l border-slate-100 px-2 py-2.5 text-center text-xs text-slate-700" id="proxima-${ext.id}">
             ${formatearFecha(vista.proximaFecha)}
@@ -889,6 +918,153 @@
 
       // Vuelve a pintar la tabla completa con los valores por defecto
       await cargarExtintores();
+    }
+
+        let estadosEdicion = {};
+    let historialIdEdicion = null; // si el año visto es histórico, aquí va el id de esa fila
+
+    function pintarMesesEdicion() {
+      const cont = document.getElementById('editar-meses');
+      const opciones = [
+        { estado: 'inspeccion', label: 'Inspección' },
+        { estado: 'recarga',    label: 'Mantenimiento' },
+        { estado: 'nuevo',      label: 'Nuevo' }
+      ];
+
+      cont.innerHTML = MESES.map((mes, i) => {
+        const actual = estadosEdicion[mes] || 'inspeccion';
+        return `
+          <div class="border border-slate-200 rounded-lg p-1.5">
+            <div class="text-[10px] font-bold text-slate-500 uppercase text-center mb-1">${mes}</div>
+            <div class="flex justify-center gap-1">
+              ${opciones.map(op => `
+                <button type="button"
+                  onclick="elegirEstadoMesEdicion('${mes}', '${op.estado}')"
+                  title="${op.label}"
+                  class="w-5 h-5 rounded border-2 ${actual === op.estado ? 'border-slate-800' : 'border-transparent opacity-40'}"
+                  style="background-color:${COLOR_ESTADO[op.estado]};"></button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function elegirEstadoMesEdicion(mes, estado) {
+      estadosEdicion[mes] = estado;
+      pintarMesesEdicion();
+    }
+
+    async function abrirModalEditar(id) {
+      const { data: ext, error } = await supabaseClient
+        .from('extintores')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (error || !ext) {
+        alert('No se pudo cargar la información del extintor.');
+        console.error(error?.message);
+        return;
+      }
+
+      // Estados que se ven actualmente en la matriz para ese extintor
+      estadosEdicion = { ...(extintoresCache[id] || {}) };
+
+      // Si algún mes no tiene estado guardado, usamos lo que se ve en pantalla
+      MESES.forEach(mes => {
+        if (!estadosEdicion[mes]) {
+          const celda = document.querySelector(`div[data-id="${id}"][data-mes="${mes}"]`);
+          if (celda) {
+            const color = celda.style.backgroundColor;
+            const encontrado = Object.keys(COLOR_ESTADO).find(k => {
+              const tmp = document.createElement('div');
+              tmp.style.backgroundColor = COLOR_ESTADO[k];
+              return tmp.style.backgroundColor === color;
+            });
+            if (encontrado && encontrado !== 'blanco') estadosEdicion[mes] = encontrado;
+          }
+        }
+      });
+
+      const celdaRef = document.querySelector(`div[data-id="${id}"][data-mes="ene"]`);
+      historialIdEdicion = celdaRef && celdaRef.dataset.historialId ? celdaRef.dataset.historialId : null;
+
+      document.getElementById('editar-id').value = ext.id;
+      document.getElementById('editar-codigo-label').textContent = ext.codigo;
+      document.getElementById('editar-codigo').value = ext.codigo || '';
+      document.getElementById('editar-ubicacion').value = ext.ubicacion || '';
+      document.getElementById('editar-agente').value = ext.agente || 'CO2';
+      document.getElementById('editar-fecha').value = ext.fecha_recarga || '';
+      document.getElementById('editar-anio-label').textContent = ANIO_MATRIZ;
+
+      pintarMesesEdicion();
+      document.getElementById('modal-editar-extintor').classList.remove('hidden');
+    }
+
+    function cerrarModalEditar() {
+      document.getElementById('modal-editar-extintor').classList.add('hidden');
+    }
+
+    async function guardarEdicionExtintor() {
+      const id = document.getElementById('editar-id').value;
+      const codigo = document.getElementById('editar-codigo').value.trim();
+      const ubicacion = document.getElementById('editar-ubicacion').value.trim();
+      const agente = document.getElementById('editar-agente').value;
+      const fechaRecarga = document.getElementById('editar-fecha').value;
+
+      if (!codigo || !ubicacion || !fechaRecarga) {
+        alert('Por favor completa código, ubicación y fecha de recarga.');
+        return;
+      }
+
+      const { data: actual, error: errorActual } = await supabaseClient
+        .from('extintores')
+        .select('fecha_recarga')
+        .eq('id', id)
+        .single();
+
+      if (errorActual || !actual) {
+        alert('No se pudo leer el extintor actual.');
+        console.error(errorActual?.message);
+        return;
+      }
+
+      const cambios = { codigo, ubicacion, agente };
+
+      if (fechaRecarga !== actual.fecha_recarga) {
+        cambios.fecha_recarga = fechaRecarga;
+        cambios.proxima_fecha = calcularProximaFecha(fechaRecarga);
+      }
+
+      // Los estados de los meses se guardan donde corresponda según el año que se está viendo
+      if (historialIdEdicion) {
+        const { error: errorHist } = await supabaseClient
+          .from('extintores_recargas_historial')
+          .update({ estados_meses: estadosEdicion })
+          .eq('id', historialIdEdicion);
+        if (errorHist) {
+          alert('No se pudieron guardar los estados de los meses: ' + errorHist.message);
+          return;
+        }
+      } else {
+        cambios.estados_meses = estadosEdicion;
+      }
+
+      const { error } = await supabaseClient
+        .from('extintores')
+        .update(cambios)
+        .eq('id', id);
+
+      if (error) {
+        alert('No se pudieron guardar los cambios: ' + error.message);
+        console.error(error.message);
+        return;
+      }
+
+      cerrarModalEditar();
+      await cargarExtintores();
+      await cargarCumplimientoMensual();
     }
 
     async function cambiarAgente(select) {
