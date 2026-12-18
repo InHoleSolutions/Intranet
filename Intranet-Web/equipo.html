@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consulta de equipo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+  <main class="bg-white rounded-2xl shadow-lg p-6 w-full max-w-sm text-center">
+    <img src="../assets/images/logo/logo-dark.svg" alt="In Hole Solutions" class="h-12 mx-auto mb-4 object-contain">
+    <div id="tarjeta" class="text-slate-600">Consultando...</div>
+  </main>
+  <script>
+    const db = supabase.createClient('https://bgqlvkvlscujikhzzazf.supabase.co', 'sb_publishable_S5G17esnd47Gw9hO3rTfbA_cTxVtG-P');
+    const esc = s => String(s || '—').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    async function cargar() {
+      const tarjeta = document.getElementById('tarjeta');
+      const token = new URLSearchParams(location.search).get('t');
+      const { data, error } = token
+        ? await db.rpc('consulta_publica_equipo', { p_token: token })
+        : { data: [] };
+      if (error) { console.error(error); tarjeta.textContent = 'No se pudo consultar. Intenta de nuevo.'; return; }
+      const e = data[0];
+      if (!e) { tarjeta.textContent = 'Equipo no encontrado.'; return; }
+
+      let color = 'bg-slate-400', estado = 'SIN FECHA', vence = '—';
+      if (e.fecha_vencimiento) {
+        const fecha = new Date(e.fecha_vencimiento + 'T00:00:00');
+        const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+        const vigente = fecha > hoy;
+        color = vigente ? 'bg-emerald-500' : 'bg-red-600';
+        estado = vigente ? 'VIGENTE' : 'VENCIDO';
+        vence = fecha.toLocaleDateString('es-MX', { dateStyle: 'medium' });
+      }
+
+      tarjeta.innerHTML = `
+        <div class="${color} text-white text-2xl font-black rounded-xl py-4 mb-4">${estado}</div>
+        <h1 class="text-lg font-bold text-slate-800">${esc(e.equipo)}</h1>
+        <p>Marca: ${esc(e.marca)}</p>
+        <p>Serie: ${esc(e.no_serie)}</p>
+        <p class="mb-4">Próximo vencimiento: <b>${vence}</b></p>
+        ${e.certificado
+          ? `<a href="${esc(e.certificado)}" target="_blank" rel="noopener" class="block bg-slate-900 text-white font-bold rounded-xl py-3">Descargar certificado PDF</a>`
+          : '<p class="text-slate-400">Sin certificado</p>'}`;
+    }
+    cargar();
+  </script>
+</body>
+</html>
