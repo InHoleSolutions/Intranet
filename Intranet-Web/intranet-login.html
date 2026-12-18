@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Acceso Intranet | In Hole Solutions</title>
   <link rel="icon" href="data:,">
+  <script>
+    try { if (localStorage.getItem('festive') === 'off') document.documentElement.classList.add('festive-off'); } catch (e) {}
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
@@ -20,99 +23,679 @@
       100% { transform: scale(1); }
     }
     .icon-pop { animation: popIn 0.4s ease-out; }
+
+    /* ── Panel de branding ── */
+    .brand-panel {
+      background: linear-gradient(145deg, #e31e24 0%, #c8191f 45%, #8f1015 100%);
+    }
+
+    /* Malla técnica muy discreta */
+    .brand-grid {
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
+      background-size: 48px 48px;
+      -webkit-mask-image: radial-gradient(ellipse at 30% 40%, #000 0%, transparent 75%);
+              mask-image: radial-gradient(ellipse at 30% 40%, #000 0%, transparent 75%);
+    }
+
+    /* Línea de acento bajo el título */
+    .brand-accent {
+      width: 48px;
+      height: 3px;
+      border-radius: 9999px;
+      background: rgba(255,255,255,0.85);
+    }
+
+    @keyframes brandIn {
+      from { opacity: 0; transform: translateX(-12px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .brand-in   { animation: brandIn 0.7s ease-out both; }
+    .brand-in-2 { animation: brandIn 0.7s ease-out 0.12s both; }
+    .brand-in-3 { animation: brandIn 0.7s ease-out 0.24s both; }
+
+    /* ── Botón de ingreso ── */
+    .btn-login {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .btn-login:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -8px rgba(227, 30, 36, 0.45);
+    }
+    .btn-login:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .btn-login .btn-arrow {
+      transition: transform 0.2s ease;
+    }
+    .btn-login:hover:not(:disabled) .btn-arrow {
+      transform: translateX(4px);
+    }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 9999px;
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* Sacudida del mensaje de error */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+    .shake { animation: shake 0.4s ease-in-out; }
+
+    .fade-slide { animation: fadeSlide 0.3s ease-out; }
+
+    /* Evita el zoom de iOS al enfocar campos */
+    @media (max-width: 767px) {
+      #email, #password { font-size: 16px; }
+    }
+
+    
+    /* ══════════ AMBIENTACIÓN NAVIDEÑA ══════════ */
+
+    /* Nieve */
+    #snow-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .snowflake {
+      position: absolute;
+      top: -20px;
+      color: #fff;
+      line-height: 1;
+      user-select: none;
+      will-change: transform;
+      animation-name: snowFall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+    .snowflake.dot {
+      background: #fff;
+      border-radius: 9999px;
+    }
+    @keyframes snowFall {
+      0%   { transform: translate3d(0, -20px, 0) rotate(0deg); }
+      25%  { transform: translate3d(var(--drift), 25vh, 0) rotate(90deg); }
+      50%  { transform: translate3d(calc(var(--drift) * -0.6), 50vh, 0) rotate(180deg); }
+      75%  { transform: translate3d(var(--drift), 75vh, 0) rotate(270deg); }
+      100% { transform: translate3d(0, 110vh, 0) rotate(360deg); }
+    }
+
+    /* Destellos dorados */
+    .sparkle {
+      position: absolute;
+      color: #FCD34D;
+      pointer-events: none;
+      z-index: 2;
+      filter: drop-shadow(0 0 6px rgba(252, 211, 77, 0.7));
+      animation: twinkle 3.2s ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.4; transform: scale(0.6) rotate(0deg); }
+      50%      { opacity: 1;    transform: scale(1.1) rotate(20deg); }
+    }
+
+    /* Gorrito con balanceo */
+    .santa-hat {
+      position: absolute;
+      top: -50px;
+      left: -55px;
+      width: 100px;
+      height: 100px;
+      transform: scaleX(-1) rotate(8deg);
+      transform-origin: 65% 85%;
+      animation: swing 3.5s ease-in-out infinite;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+      pointer-events: none;
+    }
+    @keyframes swing {
+      0%, 100% { transform: scaleX(-1) rotate(30deg); }
+      50%      { transform: scaleX(-1) rotate(-2deg); }
+    }
+    /* Logo más pequeño en pantallas medianas (h-16): gorrito proporcional */
+    @media (max-width: 1023px) {
+      .santa-hat { top: -29px; left: -24px; width: 80px; height: 70px; }
+    }
+
+    /* Insignia de temporada */
+    .season-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 16px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #FFF7D6;
+      background: linear-gradient(180deg, rgba(252,211,77,0.28), rgba(249,115,22,0.18));
+      border: 1px solid rgba(252, 211, 77, 0.6);
+      box-shadow: 0 0 18px rgba(252, 211, 77, 0.25);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    /* ── Guirnalda de luces ── */
+    .lights-wrap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+    .lights-wire { position: absolute; top: 0; left: 0; }
+    .bulb {
+      position: absolute;
+      width: 9px;
+      height: 12px;
+      border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+      opacity: 0.8;
+      animation: bulbGlow 3.6s ease-in-out infinite;
+    }
+    .bulb::before {            /* casquillo dorado */
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 5px;
+      height: 5px;
+      transform: translateX(-50%);
+      background: #c9a24a;
+      border-radius: 1px 1px 0 0;
+    }
+    .bulb::after {             /* halo (solo opacity) */
+      content: '';
+      position: absolute;
+      inset: -7px -8px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--glow) 0%, transparent 70%);
+      opacity: 0;
+      animation: bulbHalo 3.6s ease-in-out infinite;
+      animation-delay: inherit;
+    }
+    .bulb.gold  { background: #FCD34D; --glow: rgba(252, 211, 77, 0.85); }
+    .bulb.red   { background: #e53935; --glow: rgba(227, 30, 36, 0.75); }
+    .bulb.green { background: #2e9e5b; --glow: rgba(46, 158, 91, 0.75); }
+    @keyframes bulbGlow {
+      0%, 100% { opacity: 0.75; }
+      50%      { opacity: 1; }
+    }
+    @keyframes bulbHalo {
+      0%, 100% { opacity: 0; }
+      50%      { opacity: 0.9; }
+    }
+
+    /* ── Adorno colgante de la tarjeta ── */
+    .login-card:hover .card-ornament {
+      animation: ornamentSwing 2.4s ease-in-out infinite;
+    }
+    @keyframes ornamentSwing {
+      0%, 100% { transform: rotate(7deg); }
+      50%      { transform: rotate(-7deg); }
+    }
+
+    /* ── Shimmer del botón ── */
+    .btn-login { position: relative; overflow: hidden; }
+
+    .btn-login::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent);
+      transform: translateX(-150%) skewX(-20deg);
+      pointer-events: none;
+    }
+    .btn-login:hover:not(:disabled)::after {
+      animation: shimmer 0.9s ease-out;
+    }
+    @keyframes shimmer {
+      from { transform: translateX(-150%) skewX(-20deg); }
+      to   { transform: translateX(300%)  skewX(-20deg); }
+    }
+
+    .btn-sparkle {
+      opacity: 0;
+      transform: scale(0.4) rotate(-45deg);
+      transition: opacity 0.25s ease, transform 0.35s ease;
+      color: #FDE68A;
+    }
+    .btn-login:hover:not(:disabled) .btn-sparkle {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    /* Aislamiento de la capa de nieve (menos trabajo de render) */
+    #snow-layer { contain: layout paint; }
+
+    /* ── Botón para pausar la ambientación ── */
+    #festive-toggle {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid rgba(148,163,184,0.35);
+      box-shadow: 0 2px 6px rgba(15,23,42,0.06);
+      opacity: 0.85;
+      transition: opacity 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+    #festive-toggle:hover,
+    #festive-toggle:focus-visible { opacity: 1; color: #e31e24; transform: scale(1.06); outline: none; }
+    #festive-toggle:focus-visible { box-shadow: 0 0 0 3px rgba(227,30,36,0.25); }
+    #festive-toggle[aria-pressed="false"] i { opacity: 0.45; }
+
+    /* ── Ambientación pausada por el usuario ── */
+    .festive-off #snow-layer { display: none; }
+    .festive-off .sparkle { animation: none; opacity: 0.6; }
+    .festive-off .bulb { animation: none; opacity: 0.85; }
+    .festive-off .bulb::after { animation: none; opacity: 0; }
+    .festive-off .santa-hat { animation: none; }
+    .festive-off .login-card:hover .card-ornament { animation: none; }
+    .festive-off .btn-login::after,
+    .festive-off .btn-sparkle { display: none; }
+
+    /* ── Movimiento reducido del sistema: todo estático y sin botón ── */
+    @media (prefers-reduced-motion: reduce) {
+      #snow-layer { display: none; }
+      .sparkle { animation: none; opacity: 0.6; }
+      .bulb { animation: none; opacity: 0.85; }
+      .bulb::after { animation: none; opacity: 0; }
+      .santa-hat { animation: none; }
+      .login-card:hover .card-ornament { animation: none; }
+      .btn-login::after, .btn-sparkle { display: none; }
+      .brand-in, .brand-in-2, .brand-in-3, .shake, .fade-slide { animation: none; }
+      .btn-login, .btn-login .btn-arrow { transition: none; }
+      #festive-toggle { display: none; }
+    }
+
+    .card-branch {
+      position: absolute;
+      top: -2px;
+      right: -4px;
+      width: 100px;
+      height: 70px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .card-ornament {
+      position: absolute;
+      top: 0;
+      right: 12px;
+      width: 100px;
+      height: 120px;
+      transform-origin: 50% 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .btn-login:hover:not(:disabled) { outline: 2px solid rgba(252,211,77,0.9); outline-offset: 0; }
   </style>
 </head>
-<body class="min-h-screen flex">
+<body class="min-h-[100dvh] flex flex-col md:flex-row">
 
-  <!-- ── Panel izquierdo (solo md+) ── -->
-  <div class="hidden md:flex md:w-1/2 lg:w-2/5 bg-[#e31e24] relative overflow-hidden flex-col items-center justify-center p-12">
-    <!-- Círculos decorativos -->
-    <div class="absolute -top-16 -left-16 w-72 h-72 rounded-full border-[50px] border-white/5"></div>
-    <div class="absolute -bottom-20 -right-20 w-96 h-96 rounded-full border-[60px] border-white/5"></div>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-white/5 blur-3xl pointer-events-none"></div>
+  <!-- ── Encabezado móvil (solo < md) ── -->
+  <header class="md:hidden brand-panel relative overflow-hidden px-6 pt-8 pb-16">
+    <div class="absolute inset-0 brand-grid pointer-events-none"></div>
+    <div class="absolute -top-16 -right-16 w-48 h-48 rounded-full border-[28px] border-white/[0.06] pointer-events-none"></div>
+    <div class="absolute -bottom-20 -left-12 w-52 h-52 rounded-full border-[28px] border-white/[0.05] pointer-events-none"></div>
 
-    <div class="relative z-10 text-center text-white">
+    <div class="relative z-10 flex flex-col items-center text-center text-white">
       <img src="../assets/images/logo/logo-dark.svg" alt="In Hole Solutions"
            onerror="this.src='../assets/images/logo/logo-dark.png'"
-           class="h-20 w-auto mx-auto mb-10 brightness-0 invert">
-      <h1 class="text-2xl lg:text-3xl font-bold tracking-tight mb-3">Intranet Corporativa</h1>
-      <p class="text-sm text-white/70 leading-relaxed max-w-xs mx-auto">
+           class="h-10 w-auto mb-3 brightness-0 invert">
+      <p class="text-[11px] uppercase tracking-[0.22em] text-white/75 font-semibold">Intranet Corporativa</p>
+    </div>
+  </header>
+
+  <!-- ── Panel izquierdo (solo md+) ── -->
+  <div class="hidden md:flex md:w-1/2 lg:w-2/5 brand-panel relative overflow-hidden flex-col justify-between px-12 lg:px-16 py-12">
+
+    <!-- Malla técnica -->
+    <div class="absolute inset-0 brand-grid pointer-events-none"></div>
+
+    <!-- Círculos decorativos -->
+    <div class="absolute -top-24 -left-24 w-80 h-80 rounded-full border-[48px] border-white/[0.05] pointer-events-none"></div>
+    <div class="absolute -bottom-28 -right-28 w-[26rem] h-[26rem] rounded-full border-[56px] border-white/[0.05] pointer-events-none"></div>
+    <div class="absolute top-1/3 -right-16 w-56 h-56 rounded-full border border-white/10 pointer-events-none"></div>
+    <div class="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[480px] h-[480px] rounded-full bg-white/5 blur-3xl pointer-events-none"></div>
+
+    <!-- Nieve (se llena con JS) -->
+    <div id="snow-layer"></div>
+
+    <!-- Destellos dorados cerca de los arcos -->
+    <svg class="sparkle" style="top:33%; right:15%; width:26px; height:26px; animation-delay:0s;" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
+    <svg class="sparkle" style="top:30%; right:10%; width:14px; height:14px; animation-delay:0.9s;" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
+    <svg class="sparkle" style="bottom:19%; left:61%; width:30px; height:30px; animation-delay:1.7s;" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
+    <svg class="sparkle" style="bottom:16%; left:67%; width:15px; height:15px; animation-delay:2.4s;" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
+    <!-- Insignia (zona superior) -->
+    <div class="relative z-10">
+      <div class="season-badge brand-in">✨ Felices Fiestas • Diciembre 2026</div>
+    </div>
+
+    <!-- Contenido principal alineado a la izquierda -->
+    <div class="relative z-10 text-left text-white max-w-sm">
+
+      <!-- Logo con gorrito navideño -->
+      <div class="relative inline-block mb-12 brand-in">
+        <img src="../assets/images/logo/logo-dark.svg" alt="In Hole Solutions"
+             onerror="this.src='../assets/images/logo/logo-dark.png'"
+             class="h-16 lg:h-20 w-auto brightness-0 invert">
+
+        <!-- Gorrito de Santa -->
+        <svg class="santa-hat" viewBox="0 0 80 70" aria-hidden="true">
+          <!-- Cuerpo rojo (cae hacia la derecha) -->
+          <path d="M14 46 C12 22, 34 6, 56 12 C66 15, 70 24, 66 34 C62 28, 54 26, 46 30 C38 34, 34 42, 34 50 Z"
+                fill="#d8161c"/>
+          <!-- Sombra interior para dar volumen -->
+          <path d="M14 46 C12 22, 34 6, 56 12 C46 14, 30 22, 30 50 Z"
+                fill="#a50f14" opacity="0.35"/>
+          <!-- Luz superior -->
+          <path d="M22 30 C24 20, 34 12, 46 12" stroke="#ff6b6b" stroke-width="2.5"
+                fill="none" stroke-linecap="round" opacity="0.55"/>
+          <!-- Ribete blanco -->
+          <rect x="6" y="42" width="46" height="14" rx="7" fill="#ffffff"/>
+          <rect x="6" y="42" width="46" height="5" rx="2.5" fill="#e2e8f0" opacity="0.6"/>
+          <!-- Pompón -->
+          <circle cx="68" cy="36" r="7" fill="#ffffff"/>
+          <circle cx="66" cy="34" r="2.2" fill="#e2e8f0" opacity="0.8"/>
+        </svg>
+      </div>
+
+      <h1 class="text-3xl lg:text-4xl font-bold tracking-tight leading-tight mb-4 brand-in-2">
+        Intranet Corporativa
+      </h1>
+      <div class="brand-accent mb-5 brand-in-2"></div>
+      <p class="text-sm lg:text-base text-white/75 leading-relaxed brand-in-3">
         Plataforma interna de In Hole Solutions. Acceso exclusivo para personal autorizado.
       </p>
     </div>
+
+    <!-- Pie de página -->
+    <p class="relative z-10 text-xs text-white/50 tracking-wide">
+      © 2026 In Hole Solutions • Plataforma de Gestión Interna
+    </p>
   </div>
 
   <!-- ── Panel derecho: formulario ── -->
-  <div class="flex-1 flex items-center justify-center bg-slate-50 p-4 sm:p-8 min-h-screen md:min-h-0">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-md p-6 sm:p-10">
+        <div class="relative overflow-hidden flex-1 flex items-center justify-center bg-slate-50 px-4 pb-6 sm:p-8 md:pt-14">
+      <!-- Guirnalda de luces (se genera con JS) -->
+      <div class="lights-wrap" id="lights" aria-hidden="true"></div>
+    <div class="login-card relative z-10 -mt-8 md:mt-0 bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-[420px] p-6 sm:p-10">
 
-      <!-- Logo solo en móvil -->
-      <div class="flex justify-center mb-8 md:hidden">
-        <img src="../assets/images/logo/logo-dark.svg" alt="In Hole Solutions"
-             onerror="this.src='../assets/images/logo/logo-dark.png'"
-             class="h-14 w-auto">
-      </div>
+      <!-- Rama de pino (estática) -->
+      <svg class="card-branch" viewBox="0 0 100 70" aria-hidden="true">
+        <path d="M96 8 C80 16, 60 32, 44 50" stroke="#5b4a2e" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path stroke="#2b6238" stroke-width="3.2" stroke-linecap="round" fill="none"
+              d="M96 8 L83 3 M96 8 L90 23
+                 M90.8 12.2 L77.8 7.2 M90.8 12.2 L84.8 27.2
+                 M85.6 16.4 L72.6 11.4 M85.6 16.4 L79.6 31.4
+                 M80.4 20.6 L67.4 15.6 M80.4 20.6 L74.4 35.6
+                 M75.2 24.8 L62.2 19.8 M75.2 24.8 L69.2 39.8
+                 M70 29 L57 24 M70 29 L64 44
+                 M64.8 33.2 L51.8 28.2 M64.8 33.2 L58.8 48.2
+                 M59.6 37.4 L46.6 32.4 M59.6 37.4 L53.6 52.4
+                 M54.4 41.6 L41.4 36.6 M54.4 41.6 L48.4 56.6
+                 M49.2 45.8 L36.2 40.8 M49.2 45.8 L43.2 60.8
+                 M44 50 L31 45 M44 50 L38 65"/>
+        <path stroke="#4d9a62" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.8"
+              d="M90 23 L88 17 M79.6 31.4 L77 25 M69.2 39.8 L66.5 33.5 M58.8 48.2 L56 42 M48.4 56.6 L45.5 50.5"/>
+      </svg>
 
-      <div class="mb-7">
-        <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Bienvenido</h2>
-        <p class="text-slate-400 text-sm mt-1">Introduce tu información de acceso</p>
+      <!-- Esferas colgantes (se balancean al hover) -->
+      <svg class="card-ornament" viewBox="0 0 100 120" aria-hidden="true">
+        <defs>
+          <radialGradient id="ballRed" cx="35%" cy="30%" r="75%">
+            <stop offset="0" stop-color="#ff6b6b"/>
+            <stop offset="0.45" stop-color="#e31e24"/>
+            <stop offset="1" stop-color="#8f1015"/>
+          </radialGradient>
+          <radialGradient id="ballGold" cx="35%" cy="30%" r="75%">
+            <stop offset="0" stop-color="#FFF3B0"/>
+            <stop offset="0.45" stop-color="#FCD34D"/>
+            <stop offset="1" stop-color="#B8860B"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Esfera roja -->
+        <line x1="23" y1="0" x2="23" y2="40" stroke="#d4a017" stroke-width="1.3"/>
+        <rect x="19.5" y="38" width="7" height="5" rx="1.5" fill="#d4a017"/>
+        <circle cx="23" cy="61" r="18" fill="url(#ballRed)"/>
+        <ellipse cx="16" cy="53" rx="5" ry="3" fill="#fff" opacity="0.5" transform="rotate(-30 16 53)"/>
+
+        <!-- Esfera dorada -->
+        <line x1="64" y1="0" x2="64" y2="69" stroke="#d4a017" stroke-width="1.3"/>
+        <rect x="60.5" y="67" width="7" height="5" rx="1.5" fill="#b8860b"/>
+        <circle cx="64" cy="92" r="20" fill="url(#ballGold)"/>
+        <path d="M45 92 Q64 83 83 92" stroke="#e31e24" stroke-width="2" fill="none"/>
+        <ellipse cx="56" cy="83" rx="5.5" ry="3.2" fill="#fff" opacity="0.6" transform="rotate(-30 56 83)"/>
+      </svg>
+
+      <div class="mb-6 sm:mb-9">
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight pr-24">Bienvenido</h2>
+        <p class="text-slate-500 text-sm mt-2">Introduce tu información de acceso</p>
       </div>
 
       <!-- Mensaje de estado -->
       <div id="status-msg" class="hidden fade-slide mb-5"></div>
 
       <!-- Formulario -->
-      <form id="loginForm" class="space-y-5">
+      <form id="loginForm" class="space-y-5 sm:space-y-6">
 
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Correo Electrónico</label>
+          <label for="email" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Correo Electrónico</label>
           <div class="relative">
-            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 text-sm pointer-events-none">
+            <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 text-sm pointer-events-none">
               <i class="fas fa-envelope"></i>
             </span>
             <input type="email" id="email" required autocomplete="email"
               placeholder="usuario@inholesolutions.com"
-              class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl bg-slate-50 text-slate-800 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-[#e31e24] transition duration-200">
+              class="w-full pl-11 pr-4 py-3.5 border border-slate-300 rounded-xl bg-white text-slate-800 text-sm placeholder-slate-400 hover:border-slate-400 focus:outline-none focus:ring-4 focus:ring-[#e31e24]/15 focus:border-[#e31e24] transition-all duration-200">
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Contraseña</label>
+          <label for="password" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Contraseña</label>
           <div class="relative">
-            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 text-sm pointer-events-none">
+            <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 text-sm pointer-events-none">
               <i class="fas fa-lock"></i>
             </span>
             <input type="password" id="password" required autocomplete="current-password"
               placeholder="••••••••"
-              class="w-full pl-10 pr-10 py-3 border border-slate-200 rounded-xl bg-slate-50 text-slate-800 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-[#e31e24] transition duration-200">
-            <button type="button" id="togglePassword"
-              class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-[#e31e24] transition-colors duration-200">
-              <i class="fas fa-eye text-sm" id="eyeIcon"></i>
+              class="w-full pl-11 pr-14 py-3.5 border border-slate-300 rounded-xl bg-white text-slate-800 text-sm placeholder-slate-400 hover:border-slate-400 focus:outline-none focus:ring-4 focus:ring-[#e31e24]/15 focus:border-[#e31e24] transition-all duration-200">
+            <button type="button" id="togglePassword" aria-label="Mostrar u ocultar contraseña"
+              class="absolute inset-y-0 right-0 w-12 flex items-center justify-center rounded-r-xl text-slate-400 hover:text-[#e31e24] focus:outline-none focus-visible:text-[#e31e24] transition-colors duration-200">
+              <i class="fas fa-eye text-base" id="eyeIcon"></i>
             </button>
           </div>
+
+          <!-- Recordar sesión -->
+          <label class="inline-flex items-center gap-2 mt-4 cursor-pointer select-none">
+            <input type="checkbox" id="rememberMe"
+              class="w-4 h-4 rounded border-slate-300 accent-[#e31e24] cursor-pointer">
+            <span class="text-xs text-slate-500">Recordar mi sesión</span>
+          </label>
         </div>
 
         <button type="submit" id="submitBtn"
-          class="w-full bg-[#e31e24] hover:bg-[#b3161b] active:scale-95 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-red-200 transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed mt-1">
+          class="btn-login w-full flex items-center justify-center gap-2.5 bg-[#e31e24] hover:bg-[#b3161b] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-red-200 disabled:opacity-70 disabled:cursor-not-allowed mt-2">
+          <span id="btnSpinner" class="spinner hidden"></span>
           <span id="btnText">Ingresar</span>
+          <i class="fas fa-snowflake text-xs btn-sparkle" id="btnStar"></i>
+          <i id="btnArrow" class="fas fa-arrow-right text-sm btn-arrow"></i>
         </button>
 
       </form>
 
-      <div class="border-t border-slate-100 mt-7 pt-6 text-center">
-        <a href="mailto:administracion@inhole.com?subject=Recuperación de Contraseña Intranet&body=Solicito el restablecimiento de mi contraseña de acceso."
-          class="text-xs text-slate-400 hover:text-[#e31e24] transition-colors duration-200">
-          ¿Olvidaste tu contraseña? <span class="underline">Solicítala aquí</span>
-        </a>
+      <!-- Nota informativa -->
+      <div class="border-t border-slate-100 mt-6 sm:mt-8 pt-5 sm:pt-6">
+        <div class="flex items-center justify-center gap-2.5 text-slate-400">
+          <i class="fas fa-shield-alt text-sm"></i>
+          <p class="text-xs leading-relaxed">
+            Acceso exclusivo para personal autorizado.<br class="sm:hidden">
+            <span class="text-slate-500">¿Problemas de acceso? Contacta al área de TI.</span>
+          </p>
+        </div>
       </div>
 
     </div>
   </div>
 
+  <!-- Pausar / activar ambientación navideña -->
+  <button type="button" id="festive-toggle" aria-pressed="true"
+          aria-label="Pausar animaciones navideñas" title="Animaciones navideñas">
+    <i class="fas fa-snowflake text-xs"></i>
+    <span id="festive-label">Animaciones: ON</span>
+  </button>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script type="module">
     import { supabaseClient } from './Js/supabase-config.js';
+
+    // ══════════ Guirnalda de luces ══════════
+    (function initLights() {
+      const wrap = document.getElementById('lights');
+      if (!wrap) return;
+      const NS = 'http://www.w3.org/2000/svg';
+      const COLORS = ['red', 'green', 'gold', 'red', 'gold', 'green'];
+      const PER_SWAG = 8;
+
+      function build() {
+        const W = wrap.clientWidth;
+        if (!W) return;
+        wrap.innerHTML = '';
+
+        const swags = Math.max(2, Math.round(W / 370));
+        const sw = W / swags;
+        const y0 = 2, ctrlY = 70;                 // festón profundo
+
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('class', 'lights-wire');
+        svg.setAttribute('width', W);
+        svg.setAttribute('height', 38);
+
+        let d = `M0 ${y0}`;
+        for (let i = 0; i < swags; i++) {
+          const x0 = i * sw;
+          d += ` Q ${x0 + sw / 2} ${ctrlY} ${x0 + sw} ${y0}`;
+        }
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', '#c9a24a');
+        path.setAttribute('stroke-width', '1.2');
+        path.setAttribute('opacity', '0.85');
+        svg.appendChild(path);
+        wrap.appendChild(svg);
+
+        let n = 0;
+        for (let i = 0; i < swags; i++) {
+          const x0 = i * sw;
+          for (let j = 0; j < PER_SWAG; j++) {
+            const t = (j + 0.5) / PER_SWAG;
+            const x = x0 + sw * t;
+            const y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * ctrlY + t * t * y0;
+            const b = document.createElement('span');
+            b.className = 'bulb ' + COLORS[n % COLORS.length];
+            b.style.left = (x - 4) + 'px';
+            b.style.top  = (y + 3) + 'px';
+            b.style.animationDelay = ((n % 3) * 1.2) + 's';
+            wrap.appendChild(b);
+            n++;
+          }
+        }
+      }
+
+      build();
+      let timer;
+      window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(build, 150); });
+    })();
+
+    // ══════════ Control de ambientación ══════════
+    (function initFestiveToggle() {
+      const btn  = document.getElementById('festive-toggle');
+      const root = document.documentElement;
+      if (!btn) return;
+
+      function render() {
+        const on = !root.classList.contains('festive-off');
+        btn.setAttribute('aria-pressed', String(on));
+        btn.setAttribute('aria-label', on ? 'Pausar animaciones navideñas' : 'Activar animaciones navideñas');
+        btn.title = on ? 'Pausar animaciones' : 'Activar animaciones';
+        const label = document.getElementById('festive-label');
+        if (label) label.textContent = on ? 'Animaciones: ON' : 'Animaciones: OFF';
+      }
+
+      btn.addEventListener('click', () => {
+        root.classList.toggle('festive-off');
+        try {
+          localStorage.setItem('festive', root.classList.contains('festive-off') ? 'off' : 'on');
+        } catch (e) {}
+        render();
+      });
+
+      render();
+    })();
+
+    // ══════════ Nieve navideña ══════════
+    (function initSnow() {
+      const layer = document.getElementById('snow-layer');
+      if (!layer) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const TOTAL  = 30;
+      const GLYPHS = ['❄', '❅', '❆'];
+
+      for (let i = 0; i < TOTAL; i++) {
+        const flake = document.createElement('span');
+        const isDot = Math.random() < 0.6;
+        const size  = isDot ? 3 + Math.random() * 6 : 13 + Math.random() * 12;
+
+        flake.className = 'snowflake' + (isDot ? ' dot' : '');
+        if (isDot) {
+          flake.style.width  = size + 'px';
+          flake.style.height = size + 'px';
+        } else {
+          flake.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+          flake.style.fontSize = size + 'px';
+        }
+
+        flake.style.left = Math.random() * 100 + '%';
+        flake.style.opacity = (0.4 + Math.random() * 0.5).toFixed(2);
+        flake.style.setProperty('--drift', (Math.random() * 60 - 30).toFixed(0) + 'px');
+        flake.style.animationDuration = (8 + Math.random() * 12).toFixed(1) + 's';
+        flake.style.animationDelay    = (-Math.random() * 15).toFixed(1) + 's';
+
+        layer.appendChild(flake);
+      }
+    })();
 
     // Toggle contraseña
     document.getElementById('togglePassword').addEventListener('click', () => {
@@ -131,10 +714,25 @@
     const statusMsg = document.getElementById('status-msg');
     const submitBtn = document.getElementById('submitBtn');
     const btnText   = document.getElementById('btnText');
+    const btnSpinner = document.getElementById('btnSpinner');
+    const btnArrow   = document.getElementById('btnArrow');
+
+    function setLoading(isLoading) {
+      submitBtn.disabled = isLoading;
+      btnSpinner.classList.toggle('hidden', !isLoading);
+      btnArrow.classList.toggle('hidden', isLoading);
+      document.getElementById('btnStar').classList.toggle('hidden', isLoading);
+      btnText.innerText = isLoading ? 'Iniciando sesión...' : 'Ingresar';
+    }
 
     function showError(texto) {
-      statusMsg.className = 'fade-slide mb-5 p-4 rounded-xl text-sm font-bold text-center bg-red-50 text-red-700 border border-red-100';
-      statusMsg.innerText = texto;
+      statusMsg.className = 'fade-slide shake mb-6 p-3.5 rounded-xl bg-red-50 border border-red-100 border-l-4 border-l-[#e31e24]';
+      statusMsg.innerHTML = `
+        <div class="flex items-start gap-3">
+          <i class="fas fa-exclamation-circle text-[#e31e24] text-base mt-0.5"></i>
+          <p class="text-sm text-red-800 font-semibold leading-snug">${texto}</p>
+        </div>
+      `;
     }
 
     function showSuccess(html) {
@@ -146,8 +744,7 @@
       e.preventDefault();
 
       statusMsg.className = 'hidden';
-      submitBtn.disabled = true;
-      btnText.innerText = 'Verificando...';
+      setLoading(true);
 
       const email    = document.getElementById('email').value;
       const password = document.getElementById('password').value;
@@ -200,15 +797,14 @@
         console.error('Error:', error);
 
         if (error.tipo === 'credenciales_invalidas') {
-          showError('CORREO O CONTRASEÑA INCORRECTOS');
+          showError('Correo o contraseña incorrectos. Verifica tus datos e inténtalo de nuevo.');
         } else if (error.tipo === 'no_autorizado') {
-          showError('SOLO PERSONAL AUTORIZADO');
+          showError('Tu cuenta no tiene acceso autorizado a la intranet.');
         } else {
-          showError('SOLO PERSONAL AUTORIZADO');
+          showError('No pudimos iniciar sesión. Revisa tu conexión e inténtalo de nuevo.');
         }
 
-        submitBtn.disabled = false;
-        btnText.innerText = 'Ingresar';
+        setLoading(false);
       }
     });
   </script>
